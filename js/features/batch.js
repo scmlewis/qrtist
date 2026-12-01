@@ -6,7 +6,7 @@ function createBatchQR(data, opts) {
     return new QRCodeStyling({
         width: opts.width,
         height: opts.height,
-        data: data.substring(0, 200),
+        data,
         dotsOptions: { color: opts.color || fgColorInput.value, type: st.currentPattern },
         backgroundOptions: { color: bgColorInput.value },
         cornersSquareOptions: { type: st.currentOuterCorner },
@@ -14,6 +14,44 @@ function createBatchQR(data, opts) {
         margin: opts.margin ?? 2,
         errorCorrectionLevel: 'M'
     });
+}
+
+function parseCsvLine(line) {
+    const cols = [];
+    let current = '';
+    let quoted = false;
+    for (let i = 0; i < line.length; i++) {
+        const char = line[i];
+        if (char === '"') {
+            if (quoted && line[i + 1] === '"') {
+                current += '"';
+                i++;
+            } else {
+                quoted = !quoted;
+            }
+        } else if (char === ',' && !quoted) {
+            cols.push(current.trim());
+            current = '';
+        } else {
+            current += char;
+        }
+    }
+    cols.push(current.trim());
+    return cols;
+}
+
+function escapeCsv(value) {
+    const text = String(value ?? '');
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function safeBatchFilename(label, index) {
+    const safe = String(label || '')
+        .replace(/[<>:"/\\|?*\u0000-\u001F]/g, '-')
+        .replace(/^\.+|\.+$/g, '')
+        .trim()
+        .slice(0, 80);
+    return (safe || `qr-${String(index + 1).padStart(3, '0')}`);
 }
 
 export function initBatch() {
@@ -87,13 +125,13 @@ export function initBatch() {
             const text = e.target.result;
             const rows = text.split('\n').map(r => r.trim()).filter(r => r.length > 0);
             if (rows.length < 2) return;
-            const headers = rows[0].split(',').map(h => h.trim().toLowerCase());
+            const headers = parseCsvLine(rows[0]).map(h => h.toLowerCase());
             const dataIdx = headers.indexOf('data');
             const labelIdx = headers.indexOf('label');
             const colorIdx = headers.indexOf('color');
             batchItems = [];
             for (let i = 1; i < Math.min(rows.length, 101); i++) {
-                const cols = rows[i].split(',').map(c => c.trim());
+                const cols = parseCsvLine(rows[i]);
                 batchItems.push({
                     data: dataIdx >= 0 ? cols[dataIdx] : cols[0],
                     label: labelIdx >= 0 ? cols[labelIdx] : `qr-${String(i).padStart(3, '0')}`,
@@ -160,7 +198,8 @@ export function initBatch() {
                 qr.append(wrap);
                 const canvas = qr.canvas;
                 const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-                zip.file(`${item.label}.png`, blob);
+                if (!blob) throw new Error('Could not create PNG');
+                zip.file(`${safeBatchFilename(item.label, batchItems.indexOf(item))}.png`, blob);
             } catch (e) {
                 skipped++;
                 console.warn('Skipping batch item ' + item.label + ': ' + e.message);
@@ -183,34 +222,14 @@ export function initBatch() {
 
     downloadSheet.addEventListener('click', () => {
         if (!batchItems.length) return;
-        const bgColor = bgColorInput.value;
-        const cols = 4;
-        const cellSize = 200;
-        const padding = 20;
-        const rows = Math.ceil(batchItems.length / cols);
-        const svgW = cols * (cellSize + padding) + padding;
-        const svgH = rows * (cellSize + padding + 30) + padding;
-
-        let svgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}">`;
-        svgContent += `<rect width="${svgW}" height="${svgH}" fill="${bgColor}"/>`;
-
-        batchItems.forEach((item, idx) => {
-            const col = idx % cols;
-            const row = Math.floor(idx / cols);
-            const x = padding + col * (cellSize + padding);
-            const y = padding + row * (cellSize + padding + 30);
-            svgContent += `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" fill="white" stroke="#ccc" stroke-width="2" rx="8"/>`;
-            svgContent += `<text x="${x + cellSize / 2}" y="${y + cellSize / 2}" text-anchor="middle" dominant-baseline="middle" font-size="10" fill="#666">QR: ${item.label}</text>`;
-            svgContent += `<text x="${x + cellSize / 2}" y="${y + cellSize + 16}" text-anchor="middle" font-size="11" fill="#333" font-weight="600">${item.label}</text>`;
-        });
-
-        svgContent += '</svg>';
-
-        const blob = new Blob([svgContent], { type: 'image/svg+xml' });
+        const csvContent = 'data,label,color\r\n' + batchItems.map(item =>
+            [item.data, item.label, item.color || ''].map(escapeCsv).join(',')
+        ).join('\r\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'qrtist-sheet.svg';
+        a.download = 'qrtist-batch.csv';
         a.click();
         URL.revokeObjectURL(url);
     });

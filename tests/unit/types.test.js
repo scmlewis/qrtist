@@ -32,4 +32,10 @@ describe('input/types encoders', () => {
         expect(cal).toContain('SUMMARY:Team Meeting');
         expect(cal).toContain('DTSTART:20260820T140000Z');
     });
+
+    it('URL-encodes social usernames', async () => {
+        const { qrTypeConfig } = await import('../../js/input/types.js');
+        expect(qrTypeConfig.social.encode({ socialPlatform: 'github', socialUsername: 'a/b c' }))
+            .toBe('https://github.com/a%2Fb%20c');
+    });
 });

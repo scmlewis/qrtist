@@ -89,7 +89,7 @@ export function initScanner() {
         if (content.action === 'url') {
             scanOpenBtn.classList.remove('hidden');
             scanOpenBtn.textContent = 'Open';
-            scanOpenBtn.onclick = () => window.open(content.value, '_blank');
+            scanOpenBtn.onclick = () => window.open(content.value, '_blank', 'noopener,noreferrer');
         } else if (content.action === 'email') {
             scanOpenBtn.classList.remove('hidden');
             scanOpenBtn.textContent = 'Email';

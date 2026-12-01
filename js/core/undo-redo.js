@@ -28,6 +28,8 @@ export function createHistory({ getState, applyState, onChange }) {
     }
 
     function undo() {
+        clearTimeout(timer);
+        capture();
         if (index <= 0) return;
         index--;
         applyState(JSON.parse(JSON.stringify(stack[index])));
@@ -35,6 +37,7 @@ export function createHistory({ getState, applyState, onChange }) {
     }
 
     function redo() {
+        clearTimeout(timer);
         if (index >= stack.length - 1) return;
         index++;
         applyState(JSON.parse(JSON.stringify(stack[index])));
