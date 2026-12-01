@@ -1,4 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+
+afterEach(() => {
+    vi.useRealTimers();
+});
 
 describe('core/undo-redo', () => {
     it('captures, undoes, and redoes through a state getter/setter', async () => {
@@ -60,5 +64,25 @@ describe('core/undo-redo', () => {
         history.redo();
         expect(history.canUndo()).toBe(true);
         expect(history.canRedo()).toBe(false);
+    });
+
+    it('captures pending edits before undo and cancels the stale debounce', async () => {
+        vi.useFakeTimers();
+        const { createHistory } = await import('../../js/core/undo-redo.js');
+        let current = { v: 1 };
+        const history = createHistory({
+            getState: () => current,
+            applyState: (s) => { current = s; },
+            onChange: () => {}
+        });
+        history.capture();
+        current = { v: 2 };
+        history.debouncedCapture();
+        history.undo();
+        expect(current.v).toBe(1);
+        vi.runAllTimers();
+        expect(current.v).toBe(1);
+        history.redo();
+        expect(current.v).toBe(2);
     });
 });

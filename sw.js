@@ -93,7 +93,7 @@ self.addEventListener('fetch', (event) => {
         return;
     }
     
-    const isExternal = !url.origin.includes(self.location.origin);
+    const isExternal = url.origin !== self.location.origin;
 
     event.respondWith(
         (async () => {

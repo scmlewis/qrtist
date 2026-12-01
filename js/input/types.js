@@ -106,12 +106,12 @@ export const qrTypeConfig = {
             const username = values.socialUsername;
             if (!username) return '';
             const urls = {
-                instagram: `https://instagram.com/${username}`,
-                twitter: `https://x.com/${username}`,
-                tiktok: `https://tiktok.com/@${username}`,
-                linkedin: `https://linkedin.com/in/${username}`,
-                youtube: `https://youtube.com/@${username}`,
-                github: `https://github.com/${username}`
+                instagram: `https://instagram.com/${encodeURIComponent(username)}`,
+                twitter: `https://x.com/${encodeURIComponent(username)}`,
+                tiktok: `https://tiktok.com/@${encodeURIComponent(username)}`,
+                linkedin: `https://linkedin.com/in/${encodeURIComponent(username)}`,
+                youtube: `https://youtube.com/@${encodeURIComponent(username)}`,
+                github: `https://github.com/${encodeURIComponent(username)}`
             };
             return urls[platform] || `https://${platform}.com/${username}`;
         }
