@@ -24,7 +24,7 @@ export function renderTemplates(deps) {
     const grid = (deps && deps.grid) ? deps.grid : document.getElementById('templateGrid');
     if (!grid) return;
     grid.innerHTML = TEMPLATES.map(t => `
-    <button class="template-btn flex flex-col items-center gap-1.5 p-3 rounded-xl border border-gray-200 dark:border-gray-600 hover:border-blue-400 text-xs text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 transition-all" data-template="${t.id}" title="Preview: ${t.name}">
+    <button class="template-btn flex flex-col items-center gap-1 p-2 rounded-xl border border-gray-200 dark:border-gray-600 hover:border-blue-400 text-[11px] text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 transition-all" data-template="${t.id}" title="Preview: ${t.name}">
         <canvas class="template-preview-canvas" width="56" height="56" data-template-id="${t.id}"></canvas>
         <span class="font-medium truncate w-full text-center">${t.name}</span>
     </button>`).join('');

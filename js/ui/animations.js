@@ -51,7 +51,13 @@ function initAccordionAnimations() {
 
         summary.addEventListener('click', (e) => {
             e.preventDefault();
-            details.classList.toggle('acc-open');
+            const willOpen = !details.classList.contains('acc-open');
+            if (willOpen && panel.id === 'panelDesign') {
+                panel.querySelectorAll('details.acc-open').forEach((other) => {
+                    if (other !== details) other.classList.remove('acc-open');
+                });
+            }
+            details.classList.toggle('acc-open', willOpen);
         });
     }));
 }

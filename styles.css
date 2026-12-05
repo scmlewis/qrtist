@@ -286,7 +286,7 @@ header {
 
 @media (min-width: 1024px) {
     .design-panel {
-        max-height: none;
+        max-height: calc(100vh - 150px);
         height: auto;
         min-height: 400px;
     }
@@ -372,12 +372,16 @@ header {
 }
 @media (min-width: 1024px) {
     .grid-layout {
-        grid-template-columns: minmax(280px, 1.05fr) minmax(300px, 1.1fr) minmax(300px, 1fr);
-        grid-template-areas: "data design preview";
+        grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.05fr) minmax(280px, 1fr);
+        grid-template-areas: "data preview design";
         gap: 22px;
         height: auto;
     }
     .panel-preview {
+        position: sticky;
+        top: 76px;
+    }
+    .panel-design {
         position: sticky;
         top: 76px;
     }
@@ -710,9 +714,9 @@ input[type="color"] {
 
 /* Template preview canvases */
 .template-preview-canvas {
-    width: 56px;
-    height: 56px;
-    border-radius: 8px;
+    width: 44px;
+    height: 44px;
+    border-radius: 6px;
     border: 1px solid var(--md-outline-variant);
     image-rendering: pixelated;
 }
