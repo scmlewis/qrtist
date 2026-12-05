@@ -4,7 +4,7 @@
  * GitHub Pages optimized with automatic cache busting
  */
 
-const CACHE_VERSION = 'v18'; // Increment this to bust all caches
+const CACHE_VERSION = 'v20'; // Increment this to bust all caches
 const CACHE_NAME = 'qrtist-' + CACHE_VERSION;
 const RUNTIME_CACHE = 'qrtist-runtime-' + CACHE_VERSION;
 
@@ -25,6 +25,7 @@ const FILES_TO_CACHE = [
     './js/core/config.js',
     './js/input/types.js',
     './js/input/fields.js',
+    './js/design/circle.js',
     './js/design/render-svg.js',
     './js/design/finder.js',
     './js/design/renderer.js',
@@ -65,23 +66,20 @@ async function precacheCdn() {
     }));
 }
 
-// Install event: cache essential files on first load
-self.addEventListener('install', (event) => {
-    event.waitUntil(precacheCdn());
-});
-
-// Install event: cache essential files on first load
+// Install event: cache essential files and CDN assets on first load
 self.addEventListener('install', (event) => {
     console.log('[SW] Installing service worker...');
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            console.log('[SW] Caching app files...');
-            return cache.addAll(FILES_TO_CACHE).catch((err) => {
-                console.warn('[SW] Some files could not be cached during install:', err);
-                // Don't fail the install if some files can't be cached
-                return Promise.resolve();
-            });
-        })
+        Promise.all([
+            precacheCdn(),
+            caches.open(CACHE_NAME).then((cache) => {
+                console.log('[SW] Caching app files...');
+                return cache.addAll(FILES_TO_CACHE).catch((err) => {
+                    console.warn('[SW] Some files could not be cached during install:', err);
+                    return Promise.resolve();
+                });
+            })
+        ])
     );
     // Activate immediately (skip waiting for old SW to be released)
     self.skipWaiting();

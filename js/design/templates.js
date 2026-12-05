@@ -1,8 +1,11 @@
 import { drawModule } from './renderer.js';
 import { drawFinderOuter, drawFinderInner } from './finder.js';
+import { hashString, isDecorativeDot, getCircleLayout } from './circle.js';
 
 export const TEMPLATES = [
     { id: 'classic-black', name: 'Classic', fg: '#000000', bg: '#ffffff', dots: 'square', outer: 'square', inner: 'square', frame: 'none', frameColor: '#000000' },
+    { id: 'circle-badge', name: 'Circle Badge', fg: '#0f172a', bg: '#ffffff', qrShape: 'circle', dots: 'dots', outer: 'circle', inner: 'dot', frame: 'simple', frameColor: '#0f172a' },
+    { id: 'neon-circle', name: 'Neon Circle', fg: '#7c3aed', bg: '#f5f3ff', qrShape: 'circle', dots: 'extra-rounded', outer: 'circle', inner: 'dot', frame: 'double', frameColor: '#7c3aed' },
     { id: 'corporate-blue', name: 'Corporate', fg: '#1a56db', bg: '#ffffff', dots: 'rounded', outer: 'rounded', inner: 'dot', frame: 'none', frameColor: '#1a56db' },
     { id: 'facebook-blue', name: 'Facebook', fg: '#1877f2', bg: '#ffffff', dots: 'rounded', outer: 'rounded', inner: 'dot', frame: 'none', frameColor: '#1877f2', logo: 'facebook' },
     { id: 'x-black', name: 'X (Twitter)', fg: '#000000', bg: '#ffffff', dots: 'square', outer: 'square', inner: 'square', frame: 'simple', frameColor: '#000000', logo: 'x-twitter' },
@@ -39,13 +42,30 @@ export function renderTemplates(deps) {
     }
 }
 
+function drawPreviewFinder(ctx, px, py, mSize, outerType, innerType, fgColor) {
+    const finderSz = mSize * 7;
+    const ceilSz = Math.ceil(finderSz);
+    const tc = document.createElement('canvas');
+    tc.width = ceilSz;
+    tc.height = ceilSz;
+    const tctx = tc.getContext('2d');
+    tctx.fillStyle = fgColor;
+    drawFinderOuter(tctx, 0, outerType, finderSz);
+    tctx.globalCompositeOperation = 'destination-out';
+    tctx.fillStyle = 'rgba(0,0,0,1)';
+    drawFinderOuter(tctx, mSize, outerType, finderSz);
+    tctx.globalCompositeOperation = 'source-over';
+    tctx.fillStyle = fgColor;
+    drawFinderInner(tctx, innerType, finderSz / 2, finderSz / 2, mSize * 3);
+    ctx.drawImage(tc, px, py);
+}
+
 function renderTemplatePreviews() {
     TEMPLATES.forEach(t => {
         const canvas = document.querySelector(`canvas[data-template-id="${t.id}"]`);
         if (!canvas) return;
         const ctx = canvas.getContext('2d');
         const sz = 56;
-        const qrSize = 52;
         const qrData = 'https://example.com';
         let qr;
         try {
@@ -53,6 +73,51 @@ function renderTemplatePreviews() {
         } catch (e) { return; }
 
         const numModules = qr.modules.size;
+        ctx.clearRect(0, 0, sz, sz);
+
+        if (t.qrShape === 'circle') {
+            const layout = getCircleLayout(sz - 4, numModules);
+            const off = 2;
+            ctx.fillStyle = t.bg;
+            ctx.beginPath();
+            ctx.arc(off + layout.cx, off + layout.cy, layout.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = t.fg;
+            const seed = hashString(qrData);
+            for (let row = -layout.padModules; row < numModules + layout.padModules; row++) {
+                for (let col = -layout.padModules; col < numModules + layout.padModules; col++) {
+                    if (row >= -layout.quietZone && row < numModules + layout.quietZone && col >= -layout.quietZone && col < numModules + layout.quietZone) continue;
+                    const x = layout.qrOriginX + col * layout.mSize;
+                    const y = layout.qrOriginY + row * layout.mSize;
+                    if (Math.hypot(x + layout.mSize / 2 - layout.cx, y + layout.mSize / 2 - layout.cy) <= layout.maxDotRadius && isDecorativeDot(seed, row, col)) {
+                        drawModule(ctx, t.dots, off + x, off + y, layout.mSize);
+                    }
+                }
+            }
+            for (let row = 0; row < numModules; row++) {
+                for (let col = 0; col < numModules; col++) {
+                    if (row < 7 && col < 7) continue;
+                    if (row < 7 && col >= numModules - 7) continue;
+                    if (row >= numModules - 7 && col < 7) continue;
+                    if (qr.modules.data[row * numModules + col]) {
+                        drawModule(ctx, t.dots, off + layout.qrOriginX + col * layout.mSize, off + layout.qrOriginY + row * layout.mSize, layout.mSize);
+                    }
+                }
+            }
+            [[0, 0], [numModules - 7, 0], [0, numModules - 7]].forEach(([r, c]) => {
+                drawPreviewFinder(ctx, off + layout.qrOriginX + c * layout.mSize, off + layout.qrOriginY + r * layout.mSize, layout.mSize, t.outer, t.inner, t.fg);
+            });
+            if (t.frame && t.frame !== 'none') {
+                ctx.strokeStyle = t.frameColor || t.fg;
+                ctx.lineWidth = t.frame === 'thick-border' ? 2.5 : 1.25;
+                ctx.beginPath();
+                ctx.arc(sz / 2, sz / 2, sz / 2 - 2, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            return;
+        }
+
+        const qrSize = 52;
         const m = 2;
         const mSize = qrSize / (numModules + m * 2);
 
@@ -73,21 +138,11 @@ function renderTemplatePreviews() {
             }
         }
 
-        const finderSz = mSize * 7;
         const offsets = [[0, 0], [numModules - 7, 0], [0, numModules - 7]];
         offsets.forEach(([r, c]) => {
             const px = (c + m) * mSize + 2;
             const py = (r + m) * mSize + 2;
-            const cx = px + finderSz / 2;
-            const cy = py + finderSz / 2;
-            ctx.fillStyle = t.fg;
-            drawFinderOuter(ctx, 0, t.outer, finderSz);
-            ctx.globalCompositeOperation = 'destination-out';
-            ctx.fillStyle = 'rgba(0,0,0,1)';
-            drawFinderOuter(ctx, mSize, t.outer, finderSz);
-            ctx.globalCompositeOperation = 'source-over';
-            ctx.fillStyle = t.fg;
-            drawFinderInner(ctx, t.inner, cx, cy, mSize * 3);
+            drawPreviewFinder(ctx, px, py, mSize, t.outer, t.inner, t.fg);
         });
     });
 }

@@ -119,13 +119,13 @@ header {
     top: 0;
     z-index: 50;
 }
-@media (min-width: 769px) and (max-width: 1023px) {
+@media (min-width: 768px) and (max-width: 1023px) {
     header { padding: 8px 24px; }
 }
 @media (min-width: 1024px) {
     header { padding: 8px 32px; }
 }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     .app-header {
         box-shadow: var(--md-elevation-2);
         background: rgba(23, 28, 40, 0.85);
@@ -286,12 +286,12 @@ header {
 
 @media (min-width: 1024px) {
     .design-panel {
-        max-height: calc(100vh - 180px);
+        max-height: none;
         height: auto;
         min-height: 400px;
     }
 }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     .design-panel {
         max-height: none;
         height: auto;
@@ -338,21 +338,155 @@ header {
 
 .grid-layout {
     display: grid;
-    gap: 12px;
+    gap: 16px;
     height: auto;
     min-height: 0;
+    align-items: start;
 }
-@media (max-width: 768px) {
-    .grid-layout { grid-template-columns: 1fr; gap: 16px; }
+.panel-data    { grid-area: data; }
+.panel-design  { grid-area: design; }
+.panel-preview { grid-area: preview; }
+
+@media (max-width: 767px) {
+    .grid-layout {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "preview"
+            "data"
+            "design";
+        gap: 14px;
+    }
 }
-@media (min-width: 769px) and (max-width: 1023px) {
-    .grid-layout { grid-template-columns: 1fr; gap: 20px; }
+@media (min-width: 768px) and (max-width: 1023px) {
+    .grid-layout {
+        grid-template-columns: minmax(300px, 1.15fr) minmax(280px, 0.95fr);
+        grid-template-areas:
+            "data preview"
+            "design preview";
+        gap: 20px;
+    }
+    .panel-preview {
+        position: sticky;
+        top: 76px;
+    }
 }
 @media (min-width: 1024px) {
     .grid-layout {
-        grid-template-columns: 1fr 1fr 1fr;
-        gap: 24px;
+        grid-template-columns: minmax(280px, 1.05fr) minmax(300px, 1.1fr) minmax(300px, 1fr);
+        grid-template-areas: "data design preview";
+        gap: 22px;
         height: auto;
+    }
+    .panel-preview {
+        position: sticky;
+        top: 76px;
+    }
+}
+
+/* Preview Stage & Export Controls */
+.preview-stage-row {
+    flex-direction: column;
+}
+.qr-stage {
+    min-width: 160px;
+    min-height: 160px;
+    border: 1px solid var(--md-outline-variant);
+    background-color: var(--md-surface-container-highest);
+    background-image:
+        linear-gradient(45deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.04) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.04) 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+.preview-util-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 7px 6px;
+    border-radius: var(--md-shape-small);
+    background: var(--md-surface-container-highest);
+    border: 1px solid var(--md-outline-variant);
+    color: var(--md-on-surface-variant);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.preview-util-btn:hover {
+    color: var(--md-on-surface);
+    border-color: var(--md-primary);
+    background: color-mix(in srgb, var(--md-primary) 10%, var(--md-surface-container-highest));
+}
+
+.mobile-expand-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--md-shape-small);
+    background: var(--md-surface-container-highest);
+    border: 1px solid var(--md-outline-variant);
+    color: var(--md-on-surface-variant);
+}
+
+/* Type Chip Selector Grid */
+.type-chip-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+.type-chip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 7px 8px;
+    border-radius: var(--md-shape-small);
+    background: var(--md-surface-container);
+    border: 1px solid var(--md-outline-variant);
+    color: var(--md-on-surface-variant);
+    font-size: 0.75rem;
+    font-weight: 500;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+}
+.type-chip:hover {
+    border-color: var(--md-primary);
+    color: var(--md-on-surface);
+}
+.type-chip.selected {
+    background: color-mix(in srgb, var(--md-primary) 16%, var(--md-surface-container));
+    border-color: var(--md-primary);
+    color: var(--md-primary);
+    font-weight: 600;
+}
+
+/* Scan mode layout adjustments */
+body.scan-mode-active #panelDesign,
+body.scan-mode-active .preview-export-stack,
+body.scan-mode-active #mobileTabBar,
+body.scan-mode-active #mobilePreviewExpandBtn {
+    display: none !important;
+}
+@media (min-width: 1024px) {
+    body.scan-mode-active .grid-layout {
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas: "data preview";
+    }
+}
+@media (max-width: 767px) {
+    body.scan-mode-active .grid-layout {
+        grid-template-areas:
+            "data"
+            "preview";
+    }
+    body.scan-mode-active .panel-preview {
+        position: static;
     }
 }
 
@@ -638,6 +772,7 @@ hr {
 /* ══════════════════════════════════════════════════════════════════════════════
    M3 Shape & Selection Grids
    ══════════════════════════════════════════════════════════════════════════════ */
+.qr-shape-btn,
 .shape-btn,
 .corner-btn,
 .frame-btn,
@@ -650,6 +785,7 @@ hr {
     position: relative;
     overflow: hidden;
 }
+.qr-shape-btn::before,
 .shape-btn::before,
 .corner-btn::before,
 .frame-btn::before,
@@ -662,12 +798,14 @@ hr {
     transition: opacity 0.2s ease;
     pointer-events: none;
 }
+.qr-shape-btn:hover::before,
 .shape-btn:hover::before,
 .corner-btn:hover::before,
 .frame-btn:hover::before,
 .logo-btn:hover::before { opacity: var(--md-state-hover); }
 
 /* Selected state — M3 primary keyline */
+.qr-shape-btn.selected,
 .shape-btn.selected,
 .corner-btn.selected,
 .frame-btn.selected,
@@ -979,8 +1117,55 @@ button,
 }
 
 @media (max-width: 767px) {
-    .grid-layout > .panel-card { display: none !important; }
-    .grid-layout > .panel-card.mobile-active-panel { display: flex !important; }
+    .grid-layout > #panelData,
+    .grid-layout > #panelDesign {
+        display: none !important;
+    }
+    .grid-layout > #panelData.mobile-active-panel,
+    .grid-layout > #panelDesign.mobile-active-panel {
+        display: flex !important;
+    }
+    /* Sticky compact live preview pinned at top on mobile — zero blind editing */
+    .panel-preview {
+        position: sticky;
+        top: 62px;
+        z-index: 30;
+        padding: 12px 14px !important;
+        gap: 10px !important;
+        background: rgba(23, 28, 40, 0.94) !important;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: var(--md-elevation-2);
+    }
+    .mobile-expand-btn {
+        display: inline-flex;
+    }
+    .panel-preview:not(.mobile-preview-expanded) .preview-stage-row {
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
+    }
+    .panel-preview:not(.mobile-preview-expanded) #qrCodeContainer {
+        min-width: 88px !important;
+        min-height: 88px !important;
+        width: 88px;
+        height: 88px;
+        padding: 6px !important;
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+    .panel-preview:not(.mobile-preview-expanded) #qrCodeContainer canvas {
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: contain;
+    }
+    .panel-preview.mobile-preview-expanded .preview-stage-row {
+        flex-direction: column;
+    }
+    .panel-preview.mobile-preview-expanded #qrCodeContainer {
+        min-width: 160px !important;
+        min-height: 160px !important;
+    }
 }
 
 @keyframes slideUp {

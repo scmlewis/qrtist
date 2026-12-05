@@ -1,11 +1,11 @@
-import { st } from '../core/state.js';
-
 export function initPanels(deps) {
     const panels = [
         document.getElementById('panelData'),
-        document.getElementById('panelPreview'),
         document.getElementById('panelDesign')
     ];
+    const previewPanel = document.getElementById('panelPreview');
+    const qrContainer = document.getElementById('qrCodeContainer');
+    const expandBtn = document.getElementById('mobilePreviewExpandBtn');
     const tabBtns = document.querySelectorAll('.mobile-tab-btn');
     let currentMobileTab = 0;
 
@@ -18,11 +18,16 @@ export function initPanels(deps) {
         tabBtns.forEach((btn, i) => {
             btn.classList.toggle('tab-active', i === index);
         });
-        if (index === 1) {
-            const previewBtn = document.querySelector('.mobile-tab-btn[data-tab="1"]');
-            if (previewBtn) previewBtn.classList.remove('tab-badge');
-            deps.constrainPreview();
+    }
+
+    function toggleMobilePreviewExpand() {
+        if (!previewPanel || window.innerWidth >= 768) return;
+        const expanded = previewPanel.classList.toggle('mobile-preview-expanded');
+        if (expandBtn) {
+            expandBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            expandBtn.setAttribute('aria-label', expanded ? 'Collapse preview' : 'Expand preview');
         }
+        if (deps && deps.constrainPreview) deps.constrainPreview();
     }
 
     function applyMobileLayout() {
@@ -30,24 +35,27 @@ export function initPanels(deps) {
             switchMobileTab(currentMobileTab);
         } else {
             panels.forEach(p => { if (p) p.classList.remove('mobile-active-panel'); });
+            if (previewPanel) previewPanel.classList.remove('mobile-preview-expanded');
         }
+        if (deps && deps.constrainPreview) deps.constrainPreview();
     }
 
-    window.__isMobilePreviewTab = () => currentMobileTab === 1 && window.innerWidth < 768;
+    // Live preview is always visible on mobile now, so no tab-badge needed
+    window.__isMobilePreviewTab = () => true;
 
     tabBtns.forEach((btn, i) => {
         btn.addEventListener('click', () => switchMobileTab(i));
     });
 
+    if (expandBtn) expandBtn.addEventListener('click', toggleMobilePreviewExpand);
+    if (qrContainer) {
+        qrContainer.addEventListener('click', () => {
+            if (window.innerWidth < 768 && !document.body.classList.contains('scan-mode-active')) {
+                toggleMobilePreviewExpand();
+            }
+        });
+    }
+
     window.addEventListener('resize', applyMobileLayout);
     applyMobileLayout();
-
-    const dlPngM = document.getElementById('downloadPngMobile');
-    const dlSvgM = document.getElementById('downloadSvgMobile');
-    if (dlPngM) dlPngM.addEventListener('click', () => {
-        if (st.qrCode) st.qrCode.download({ name: deps.filename(), extension: 'png' });
-    });
-    if (dlSvgM) dlSvgM.addEventListener('click', () => {
-        if (st.qrCode) st.qrCode.download(Object.assign({ name: deps.filename(), extension: 'svg' }, deps.svgOptions()));
-    });
 }

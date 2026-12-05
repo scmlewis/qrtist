@@ -41,6 +41,28 @@ describe('design/render-svg', () => {
         expect(generateStyledSVG('https://example.com', COMPLEX_OPTS)).toBe(golden);
     });
 
+    it('renders circular QR SVG with circular background, rings, and deterministic dots', async () => {
+        const { generateStyledSVG } = await import('../../js/design/render-svg.js');
+        const circleOpts = {
+            ...DEFAULT_OPTS,
+            qrShape: 'circle',
+            dotsOptions: { color: '#0f172a', type: 'dots' },
+            cornersSquareOptions: { type: 'circle' },
+            cornersDotOptions: { type: 'dot' },
+            frameStyle: 'double',
+            frameColor: '#0f172a',
+            frameText: 'SCAN ME'
+        };
+        const svg1 = generateStyledSVG('https://example.com', circleOpts);
+        const svg2 = generateStyledSVG('https://example.com', circleOpts);
+        expect(svg1).toBeTruthy();
+        expect(svg1).toBe(svg2); // deterministic decorative crescent dots
+        expect(svg1).toContain('shape-rendering="geometricPrecision"');
+        expect(svg1).toContain('<circle cx="170" cy="170" r="170" fill="#ffffff"/>');
+        expect(svg1).not.toContain('<rect width="340" height="384" fill="#ffffff"/>');
+        expect(svg1).toContain('SCAN ME');
+    });
+
     it('returns null when QRCodeLib fails', async () => {
         const { generateStyledSVG } = await import('../../js/design/render-svg.js');
         const original = window.QRCodeLib.create;

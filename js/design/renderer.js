@@ -1,6 +1,7 @@
 import '../core/polyfill.js';
 import { generateStyledSVG } from './render-svg.js';
 import { drawFinderOuter, drawFinderInner, isFinderModule } from './finder.js';
+import { hashString, isDecorativeDot, getCircleLayout } from './circle.js';
 
 export function drawModule(ctx, patternType, x, y, mSize) {
     const r = mSize / 2;
@@ -36,7 +37,7 @@ export function drawModule(ctx, patternType, x, y, mSize) {
     }
 }
 
-function drawFinderPattern(ctx, px, py, mSize, outerType, innerType, fgColor) {
+function drawFinderPattern(ctx, px, py, mSize, outerType, innerType, fgStyle, gradCtx) {
     const sz = mSize * 7;
     const cx = sz / 2;
     const cy = sz / 2;
@@ -52,7 +53,15 @@ function drawFinderPattern(ctx, px, py, mSize, outerType, innerType, fgColor) {
     const tc_ctx = tc.getContext('2d');
     tc_ctx.clearRect(0, 0, ceilSz, ceilSz);
 
-    tc_ctx.fillStyle = fgColor;
+    let fillStyle = fgStyle;
+    if (gradCtx) {
+        const g = tc_ctx.createLinearGradient(-px, -py, gradCtx.size - px, gradCtx.size - py);
+        g.addColorStop(0, gradCtx.fg1);
+        g.addColorStop(1, gradCtx.fg2);
+        fillStyle = g;
+    }
+
+    tc_ctx.fillStyle = fillStyle;
     drawFinderOuter(tc_ctx, 0, outerType, sz);
 
     tc_ctx.globalCompositeOperation = 'destination-out';
@@ -60,7 +69,7 @@ function drawFinderPattern(ctx, px, py, mSize, outerType, innerType, fgColor) {
     drawFinderOuter(tc_ctx, mSize, outerType, sz);
 
     tc_ctx.globalCompositeOperation = 'source-over';
-    tc_ctx.fillStyle = fgColor;
+    tc_ctx.fillStyle = fillStyle;
     drawFinderInner(tc_ctx, innerType, cx, cy, in3s);
 
     ctx.drawImage(tc, px, py);
@@ -83,63 +92,130 @@ window.QRCodeStyling = (function () {
         const outerType = opts.cornersSquareOptions?.type || 'square';
         const innerType = opts.cornersDotOptions?.type || 'square';
         const ecLevel = opts.errorCorrectionLevel || 'M';
+        const qrShape = opts.qrShape === 'circle' ? 'circle' : 'square';
         const data = opts.data || 'https://google.com/';
         let qr;
         try {
             qr = window.QRCodeLib.create(data, { errorCorrectionLevel: ecLevel });
         } catch (e) { console.error('QRCodeLib.create failed:', e); return; }
         const numModules = qr.modules.size;
-        const margin = 2;
-        const mSize = size / (numModules + margin * 2);
         if (!this.canvas) {
             this.canvas = document.createElement('canvas');
         }
         this.canvas.width = size;
         this.canvas.height = size;
         const ctx = this.canvas.getContext('2d');
-        ctx.fillStyle = bgColor;
-        ctx.fillRect(0, 0, size, size);
-        if (fgColor2) {
-            const grad = ctx.createLinearGradient(0, 0, size, size);
-            grad.addColorStop(0, fgColor);
-            grad.addColorStop(1, fgColor2);
-            ctx.fillStyle = grad;
-        } else {
-            ctx.fillStyle = fgColor;
-        }
+        ctx.clearRect(0, 0, size, size);
 
-        if (pattern === 'square' && !fgColor2) {
-            const modCanvas = document.createElement('canvas');
-            modCanvas.width = size;
-            modCanvas.height = size;
-            const mctx = modCanvas.getContext('2d');
-            mctx.fillStyle = fgColor;
+        const gradCtx = fgColor2 ? { size, fg1: fgColor, fg2: fgColor2 } : null;
+        const setForeground = (targetCtx) => {
+            if (fgColor2) {
+                const grad = targetCtx.createLinearGradient(0, 0, size, size);
+                grad.addColorStop(0, fgColor);
+                grad.addColorStop(1, fgColor2);
+                targetCtx.fillStyle = grad;
+            } else {
+                targetCtx.fillStyle = fgColor;
+            }
+        };
+
+        if (qrShape === 'circle') {
+            const layout = getCircleLayout(size, numModules);
+            this._innerQrSize = layout.innerSize;
+            // Circular background (transparent outside)
+            ctx.fillStyle = bgColor;
+            ctx.beginPath();
+            ctx.arc(layout.cx, layout.cy, layout.radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            setForeground(ctx);
+
+            // Decorative crescent modules outside the quiet zone
+            const seed = hashString(data);
+            for (let row = -layout.padModules; row < numModules + layout.padModules; row++) {
+                for (let col = -layout.padModules; col < numModules + layout.padModules; col++) {
+                    if (
+                        row >= -layout.quietZone &&
+                        row < numModules + layout.quietZone &&
+                        col >= -layout.quietZone &&
+                        col < numModules + layout.quietZone
+                    ) continue;
+                    const x = layout.qrOriginX + col * layout.mSize;
+                    const y = layout.qrOriginY + row * layout.mSize;
+                    const dcx = x + layout.mSize / 2 - layout.cx;
+                    const dcy = y + layout.mSize / 2 - layout.cy;
+                    if (Math.hypot(dcx, dcy) <= layout.maxDotRadius && isDecorativeDot(seed, row, col)) {
+                        drawModule(ctx, pattern, x, y, layout.mSize);
+                    }
+                }
+            }
+
+            // Real QR data modules
             for (let row = 0; row < numModules; row++) {
                 for (let col = 0; col < numModules; col++) {
                     if (isFinderModule(row, col, numModules)) continue;
                     if (qr.modules.data[row * numModules + col]) {
-                        const x = (col + margin) * mSize;
-                        const y = (row + margin) * mSize;
-                        mctx.fillRect(x, y, mSize, mSize);
+                        const x = layout.qrOriginX + col * layout.mSize;
+                        const y = layout.qrOriginY + row * layout.mSize;
+                        drawModule(ctx, pattern, x, y, layout.mSize);
                     }
                 }
             }
-            ctx.drawImage(modCanvas, 0, 0);
+
+            // Finder patterns
+            [[0, 0], [0, numModules - 7], [numModules - 7, 0]].forEach(([r, c]) => {
+                drawFinderPattern(
+                    ctx,
+                    layout.qrOriginX + c * layout.mSize,
+                    layout.qrOriginY + r * layout.mSize,
+                    layout.mSize,
+                    outerType,
+                    innerType,
+                    fgColor,
+                    gradCtx
+                );
+            });
         } else {
-            for (let row = 0; row < numModules; row++) {
-                for (let col = 0; col < numModules; col++) {
-                    if (isFinderModule(row, col, numModules)) continue;
-                    if (qr.modules.data[row * numModules + col]) {
-                        const x = (col + margin) * mSize;
-                        const y = (row + margin) * mSize;
-                        drawModule(ctx, pattern, x, y, mSize);
+            this._innerQrSize = size;
+            const margin = 2;
+            const mSize = size / (numModules + margin * 2);
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, size, size);
+            setForeground(ctx);
+
+            if (pattern === 'square' && !fgColor2) {
+                const modCanvas = document.createElement('canvas');
+                modCanvas.width = size;
+                modCanvas.height = size;
+                const mctx = modCanvas.getContext('2d');
+                mctx.fillStyle = fgColor;
+                for (let row = 0; row < numModules; row++) {
+                    for (let col = 0; col < numModules; col++) {
+                        if (isFinderModule(row, col, numModules)) continue;
+                        if (qr.modules.data[row * numModules + col]) {
+                            const x = (col + margin) * mSize;
+                            const y = (row + margin) * mSize;
+                            mctx.fillRect(x, y, mSize, mSize);
+                        }
+                    }
+                }
+                ctx.drawImage(modCanvas, 0, 0);
+            } else {
+                for (let row = 0; row < numModules; row++) {
+                    for (let col = 0; col < numModules; col++) {
+                        if (isFinderModule(row, col, numModules)) continue;
+                        if (qr.modules.data[row * numModules + col]) {
+                            const x = (col + margin) * mSize;
+                            const y = (row + margin) * mSize;
+                            drawModule(ctx, pattern, x, y, mSize);
+                        }
                     }
                 }
             }
+            [[0, 0], [0, numModules - 7], [numModules - 7, 0]].forEach(([r, c]) => {
+                drawFinderPattern(ctx, (c + margin) * mSize, (r + margin) * mSize, mSize, outerType, innerType, fgColor, gradCtx);
+            });
         }
-        [[0, 0], [0, numModules - 7], [numModules - 7, 0]].forEach(([r, c]) => {
-            drawFinderPattern(ctx, (c + margin) * mSize, (r + margin) * mSize, mSize, outerType, innerType, fgColor);
-        });
 
         container.appendChild(this.canvas);
     };
@@ -158,7 +234,8 @@ window.QRCodeStyling = (function () {
                     frameText: options?.frameText || '',
                     logoDataUrl: options?.logoDataUrl || null,
                     logoSize: options?.logoSize || 20,
-                    logoMargin: options?.logoMargin || 10
+                    logoMargin: options?.logoMargin || 10,
+                    logoColor: options?.logoColor || null
                 });
                 const svgString = generateStyledSVG(this.options.data, svgOpts);
                 if (svgString) {

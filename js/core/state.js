@@ -3,6 +3,7 @@ export const st = {
     logoDataUrl: null,
     currentLogoPreset: 'none',
     logoColor: '#000000',
+    qrShape: 'square',
     selectedFrame: 'none',
     currentQRSize: 300,
     currentPattern: 'square',

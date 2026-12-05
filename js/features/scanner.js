@@ -1,4 +1,6 @@
-export function initScanner() {
+import { showToast } from '../core/toast.js';
+
+export function initScanner(deps) {
     const modeGenerate = document.getElementById('modeGenerate');
     const modeScan = document.getElementById('modeScan');
     const scanPanel = document.getElementById('scanPanel');
@@ -22,6 +24,7 @@ export function initScanner() {
     if (!modeGenerate || !modeScan) return;
 
     function showGenerateMode() {
+        document.body.classList.remove('scan-mode-active');
         modeGenerate.style.background = 'var(--md-primary)';
         modeGenerate.style.color = 'var(--md-on-primary)';
         modeScan.style.background = 'transparent';
@@ -33,16 +36,17 @@ export function initScanner() {
         document.getElementById('inputFields').style.display = '';
         if (batchModeBtn) batchModeBtn.style.display = '';
         if (sizeSection) sizeSection.style.display = '';
-        document.querySelector('.mobile-hidden').style.display = '';
         qrCodeContainer.classList.remove('hidden');
         qrCodeContainer.innerHTML = '';
         if (panelDesign) panelDesign.style.display = '';
         scanResult.classList.remove('result-visible');
         scanResult.classList.add('result-hidden');
         scanResult.classList.add('hidden');
+        if (deps && deps.render) deps.render();
     }
 
     function showScanMode() {
+        document.body.classList.add('scan-mode-active');
         modeScan.style.background = 'var(--md-primary)';
         modeScan.style.color = 'var(--md-on-primary)';
         modeGenerate.style.background = 'transparent';
@@ -54,7 +58,6 @@ export function initScanner() {
         document.getElementById('inputFields').style.display = 'none';
         if (batchModeBtn) batchModeBtn.style.display = 'none';
         if (sizeSection) sizeSection.style.display = 'none';
-        document.querySelector('.mobile-hidden').style.display = 'none';
         qrCodeContainer.classList.add('hidden');
         if (panelDesign) panelDesign.style.display = 'none';
         scanResult.classList.remove('result-visible');
@@ -100,26 +103,83 @@ export function initScanner() {
     }
 
     scanCopyBtn.addEventListener('click', () => {
-        navigator.clipboard.writeText(scanResultContent.textContent).catch(() => {});
+        const text = scanResultContent.textContent;
+        if (!text) return;
+        navigator.clipboard.writeText(text).then(() => {
+            showToast('Copied scanned content', 'success');
+            const orig = scanCopyBtn.textContent;
+            scanCopyBtn.textContent = 'Copied!';
+            setTimeout(() => { scanCopyBtn.textContent = orig; }, 1600);
+        }).catch(() => {
+            showToast('Could not copy to clipboard', 'error');
+        });
     });
 
-    scanGenerateBtn.addEventListener('click', () => {
-        showGenerateMode();
-        const text = scanResultContent.textContent;
+    function populateFromScannedText(text) {
+        const setField = (id, val) => {
+            const el = document.getElementById(id);
+            if (el && val !== undefined && val !== null) el.value = val;
+        };
         const content = detectContentType(text);
-        if (content.action === 'url') {
-            qrTypeSelect.value = 'url';
-        } else {
-            qrTypeSelect.value = 'text';
-        }
-        qrTypeSelect.dispatchEvent(new Event('change'));
-        setTimeout(() => {
-            const inputField = document.querySelector('#inputFields input');
-            if (inputField) {
-                inputField.value = text;
-                inputField.dispatchEvent(new Event('input'));
+        let targetType = 'text';
+        const fieldValues = {};
+
+        if (content.type === 'URL') {
+            targetType = 'url';
+            fieldValues.urlInput = text;
+        } else if (content.type === 'Email') {
+            targetType = 'email';
+            const cleaned = text.replace(/^mailto:/i, '');
+            const [addr, query] = cleaned.split('?');
+            fieldValues.emailInput = addr;
+            if (query) {
+                const params = new URLSearchParams(query);
+                if (params.get('subject')) fieldValues.subjectInput = params.get('subject');
             }
-        }, 100);
+        } else if (content.type === 'Phone') {
+            targetType = 'phone';
+            fieldValues.phoneInput = text.replace(/^tel:/i, '');
+        } else if (content.type === 'SMS') {
+            targetType = 'sms';
+            const cleaned = text.replace(/^smsto:/i, '');
+            const [num, query] = cleaned.split('?');
+            fieldValues.smsNumber = num;
+            if (query) {
+                const params = new URLSearchParams(query);
+                if (params.get('body')) fieldValues.smsBody = params.get('body');
+            }
+        } else if (content.type === 'WiFi') {
+            targetType = 'wifi';
+            const ssid = text.match(/S:([^;]*)/i)?.[1] || '';
+            const sec = text.match(/T:([^;]*)/i)?.[1] || 'WPA';
+            const pass = text.match(/P:([^;]*)/i)?.[1] || '';
+            fieldValues.wifiSsid = ssid;
+            fieldValues.wifiSecurity = ['WPA', 'WEP', 'nopass'].includes(sec) ? sec : 'WPA';
+            fieldValues.wifiPassword = pass;
+        } else if (content.type === 'Crypto') {
+            targetType = 'crypto';
+            const m = text.match(/^(bitcoin|ethereum):([^?]+)(?:\?(?:amount|value)=([^&]+))?/i);
+            if (m) {
+                fieldValues.cryptoCoin = m[1].toLowerCase();
+                fieldValues.cryptoAddress = m[2];
+                if (m[3]) fieldValues.cryptoAmount = m[3];
+            }
+        } else {
+            targetType = 'text';
+            fieldValues.textInput = text;
+        }
+
+        qrTypeSelect.value = targetType;
+        qrTypeSelect.dispatchEvent(new Event('change'));
+        Object.entries(fieldValues).forEach(([id, val]) => setField(id, val));
+        if (deps && deps.render) deps.render();
+        if (deps && deps.capture) deps.capture();
+    }
+
+    scanGenerateBtn.addEventListener('click', () => {
+        const text = scanResultContent.textContent;
+        showGenerateMode();
+        populateFromScannedText(text);
     });
 
     scanDropZone.addEventListener('click', () => scanFileInput.click());
@@ -165,6 +225,14 @@ export function initScanner() {
                     scanResult.classList.remove('result-hidden');
                     scanResult.classList.add('result-visible');
                 }
+            };
+            img.onerror = () => {
+                scanResultType.textContent = 'Error';
+                scanResultContent.textContent = 'Could not load image file. Please try PNG, JPG, WebP, or SVG.';
+                scanOpenBtn.classList.add('hidden');
+                scanResult.classList.remove('hidden');
+                scanResult.classList.remove('result-hidden');
+                scanResult.classList.add('result-visible');
             };
             img.src = e.target.result;
         };

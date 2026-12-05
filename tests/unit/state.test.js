@@ -4,6 +4,7 @@ describe('core/state', () => {
     it('exports a state object with documented defaults', async () => {
         const { st } = await import('../../js/core/state.js');
         expect(st.currentQRSize).toBe(300);
+        expect(st.qrShape).toBe('square');
         expect(st.currentPattern).toBe('square');
         expect(st.currentOuterCorner).toBe('square');
         expect(st.currentInnerCorner).toBe('square');

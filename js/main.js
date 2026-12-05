@@ -7,7 +7,7 @@ import { getConfig, applyConfig } from './core/config.js';
 import { createHistory } from './core/undo-redo.js';
 import { qrTypeConfig } from './input/types.js';
 import { renderInputFields, getInputValues } from './input/fields.js';
-import { updateShapeSelection, updateCornerSelection, updateFrameSelection, updateLogoSelection } from './ui/controls.js';
+import { updateShapeSelection, updateCornerSelection, updateFrameSelection, updateLogoSelection, updateQrShapeSelection, updateTypeChipSelection } from './ui/controls.js';
 import { generateStyledSVG } from './design/render-svg.js';
 import { getLogoPresetDataUrl } from './design/logo.js';
 import { renderTemplates } from './design/templates.js';
@@ -26,7 +26,10 @@ const deps = {
     constrainPreview: () => constrainPreviewCanvas(),
     filename: () => generateQRFilename(),
     svgOptions: () => getSvgDownloadOptions(),
-    reset: () => doReset()
+    reset: () => doReset(),
+    copyShare: (btn) => copyShareLink(btn),
+    exportCfg: () => exportConfig(),
+    importCfg: () => importConfig()
 };
 
 const history = createHistory({
@@ -52,6 +55,8 @@ function applyTemplate(t) {
     fgColorText.value = t.fg;
     bgColorInput.value = t.bg;
     bgColorText.value = t.bg;
+    st.qrShape = t.qrShape === 'circle' ? 'circle' : 'square';
+    updateQrShapeSelection();
     st.currentPattern = t.dots;
     updateShapeSelection();
     st.currentOuterCorner = t.outer;
@@ -86,8 +91,10 @@ function _debouncedUpdateQRCode() {
 }
 
 function checkContrast() {
-    const ratio = getContrastRatio(fgColorInput.value, bgColorInput.value);
-    if (ratio < 4.5) {
+    const ratio1 = getContrastRatio(fgColorInput.value, bgColorInput.value);
+    const ratio2 = st.useGradient ? getContrastRatio(st.gradientColor2, bgColorInput.value) : ratio1;
+    if (Math.min(ratio1, ratio2) < 4.5) {
+        if (contrastWarningText) contrastWarningText.textContent = 'Low contrast — verify scannability.';
         contrastWarning.classList.remove('hidden');
     } else {
         contrastWarning.classList.add('hidden');
@@ -117,6 +124,7 @@ function handleLogoUpload(file) {
         updateLogoSelection();
         updateQRCode();
         checkScannability();
+        captureState();
     };
     reader.readAsDataURL(file);
 }
@@ -163,7 +171,7 @@ frameBtns.forEach((btn) => {
     });
 });
 
-function drawFrame(ctx, size, frame, frameColor, frameText, textBarHeight) {
+function drawFrame(ctx, size, frame, frameColor, frameText, textBarHeight, isCircle) {
     const color = frameColor || '#000000';
     const padding = 10;
     const x = padding;
@@ -173,24 +181,53 @@ function drawFrame(ctx, size, frame, frameColor, frameText, textBarHeight) {
     ctx.strokeStyle = color;
 
     if (frame !== 'text-only') {
-        switch (frame) {
-            case 'rounded-rect':
-                ctx.lineWidth = 3;
-                ctx.beginPath(); ctx.roundRect(x, y, w, h, 20); ctx.stroke();
-                break;
-            case 'simple':
-                ctx.lineWidth = 2;
-                ctx.strokeRect(x, y, w, h);
-                break;
-            case 'thick-border':
-                ctx.lineWidth = 8;
-                ctx.strokeRect(x, y, w, h);
-                break;
-            case 'double':
-                ctx.lineWidth = 2;
-                ctx.strokeRect(x, y, w, h);
-                ctx.strokeRect(x + 7, y + 7, w - 14, h - 14);
-                break;
+        if (isCircle) {
+            const cx = size / 2;
+            const cy = size / 2;
+            const r = size / 2 - padding;
+            ctx.save();
+            switch (frame) {
+                case 'rounded-rect':
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([8, 6]);
+                    ctx.lineCap = 'round';
+                    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+                    break;
+                case 'simple':
+                    ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+                    break;
+                case 'thick-border':
+                    ctx.lineWidth = 8;
+                    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+                    break;
+                case 'double':
+                    ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(cx, cy, r - 7, 0, Math.PI * 2); ctx.stroke();
+                    break;
+            }
+            ctx.restore();
+        } else {
+            switch (frame) {
+                case 'rounded-rect':
+                    ctx.lineWidth = 3;
+                    ctx.beginPath(); ctx.roundRect(x, y, w, h, 20); ctx.stroke();
+                    break;
+                case 'simple':
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(x, y, w, h);
+                    break;
+                case 'thick-border':
+                    ctx.lineWidth = 8;
+                    ctx.strokeRect(x, y, w, h);
+                    break;
+                case 'double':
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(x, y, w, h);
+                    ctx.strokeRect(x + 7, y + 7, w - 14, h - 14);
+                    break;
+            }
         }
     }
 
@@ -198,7 +235,7 @@ function drawFrame(ctx, size, frame, frameColor, frameText, textBarHeight) {
         const barY = size;
         const barH = textBarHeight;
         const barPad = 8;
-        const barR = 8;
+        const barR = isCircle ? Math.floor((barH - 8) / 2) : 8;
         ctx.fillStyle = color;
         ctx.beginPath();
         ctx.roundRect(barPad, barY + 4, size - barPad * 2, barH - 8, barR);
@@ -212,6 +249,14 @@ function drawFrame(ctx, size, frame, frameColor, frameText, textBarHeight) {
     }
 }
 
+function setPreviewStatus(text, isReady) {
+    const el = document.getElementById('previewStatus');
+    if (!el) return;
+    const dotColor = isReady ? 'var(--md-tertiary)' : 'var(--md-outline)';
+    const dotGlow = isReady ? 'box-shadow: 0 0 8px color-mix(in srgb, var(--md-tertiary) 60%, transparent);' : '';
+    el.innerHTML = `<span class="w-2 h-2 rounded-full inline-block" style="background: ${dotColor}; ${dotGlow}"></span> ${text}`;
+}
+
 function updateQRCode() {
     const renderToken = ++st.renderGeneration;
     st.activeRenderGeneration = renderToken;
@@ -220,21 +265,23 @@ function updateQRCode() {
     const values = getInputValues();
     const data = config.encode(values);
 
-    if (!data) return;
+    if (!data) {
+        st.qrCode = null;
+        qrCodeContainer.innerHTML = '<div class="flex items-center justify-center text-center text-xs px-4 py-12" style="color: var(--md-on-surface-variant); min-width: 180px;">Enter details on the left to generate your QR code.</div>';
+        setPreviewStatus('Waiting for data', false);
+        contrastWarning.classList.add('hidden');
+        scannabilityInfo.classList.add('hidden');
+        return;
+    }
 
     if (data.length > 2953) {
         contrastWarning.classList.remove('hidden');
         if (contrastWarningText) contrastWarningText.textContent = 'Data too long — QR may not scan. Max ~2953 chars.';
+        setPreviewStatus('Data too long', false);
         return;
-    } else if (data.length < 1) {
-        contrastWarning.classList.remove('hidden');
-        if (contrastWarningText) contrastWarningText.textContent = 'Please enter some data.';
-        return;
-    } else {
-        if (contrastWarningText && contrastWarningText.textContent.includes('too long')) {
-            contrastWarning.classList.add('hidden');
-        }
     }
+
+    setPreviewStatus('Ready', true);
 
     const fgColor = fgColorInput.value;
     const bgColor = bgColorInput.value;
@@ -242,8 +289,6 @@ function updateQRCode() {
         : st.currentLogoPreset !== 'none' ? getLogoPresetDataUrl(st.currentLogoPreset, st.logoColor)
             : null;
     const logoPercent = activeLogoUrl ? parseInt(logoSize.value) : undefined;
-    const frameText = frameTextInput.value.trim();
-    const TEXT_BAR_H = 44;
 
     const dotsOpts = { color: fgColor, type: st.currentPattern };
     if (st.useGradient) dotsOpts.gradient = st.gradientColor2;
@@ -252,6 +297,7 @@ function updateQRCode() {
         width: st.currentQRSize,
         height: st.currentQRSize,
         data: data,
+        qrShape: st.qrShape || 'square',
         dotsOptions: dotsOpts,
         backgroundOptions: { color: bgColor },
         cornersSquareOptions: { type: st.currentOuterCorner },
@@ -327,6 +373,7 @@ function processFrameAndLogo(canvas, originalCanvas, bgColor, renderToken) {
     const hasFrame = st.selectedFrame !== 'none';
     const hasText = frameTextInput && frameTextInput.value.trim().length > 0;
     const hasLogo = st.currentLogoPreset !== 'none';
+    const isCircle = st.qrShape === 'circle';
 
     if (!hasFrame && !hasText && !hasLogo) {
         constrainPreviewCanvas();
@@ -354,8 +401,16 @@ function processFrameAndLogo(canvas, originalCanvas, bgColor, renderToken) {
         finalCanvas.height = finalHeight;
         const fc = finalCanvas.getContext('2d');
 
-        fc.fillStyle = bgColor;
-        fc.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+        if (isCircle) {
+            const circleDim = hasFrame ? finalWidth : canvas.width;
+            fc.fillStyle = bgColor;
+            fc.beginPath();
+            fc.arc(finalWidth / 2, circleDim / 2, circleDim / 2, 0, Math.PI * 2);
+            fc.fill();
+        } else {
+            fc.fillStyle = bgColor;
+            fc.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+        }
 
         const qrX = hasFrame ? FRAME_PAD : 0;
         const qrY = hasFrame ? FRAME_PAD : 0;
@@ -372,9 +427,9 @@ function processFrameAndLogo(canvas, originalCanvas, bgColor, renderToken) {
         frameCtx.imageSmoothingQuality = 'high';
 
         if (hasFrame) {
-            drawFrame(frameCtx, finalWidth, st.selectedFrame, frameColorInput.value, hasText ? frameTextInput.value.trim() : '', TEXT_BAR_H);
+            drawFrame(frameCtx, finalWidth, st.selectedFrame, frameColorInput.value, hasText ? frameTextInput.value.trim() : '', TEXT_BAR_H, isCircle);
         } else if (hasText) {
-            drawFrame(frameCtx, finalWidth, 'text-only', frameColorInput.value, frameTextInput.value.trim(), TEXT_BAR_H);
+            drawFrame(frameCtx, finalWidth, 'text-only', frameColorInput.value, frameTextInput.value.trim(), TEXT_BAR_H, isCircle);
         }
     }
 
@@ -394,8 +449,10 @@ function processFrameAndLogo(canvas, originalCanvas, bgColor, renderToken) {
                     logoPercent = 30;
                 }
 
-                const logoMarginVal = parseInt(logoMargin.value) || 10;
-                const logoSize_px = (st.currentQRSize * logoPercent) / 100;
+                const innerSize = (isCircle && st.qrCode && st.qrCode._innerQrSize) ? st.qrCode._innerQrSize : st.currentQRSize;
+                const rawMargin = parseInt(logoMargin.value) || 10;
+                const logoMarginVal = isCircle ? Math.round(rawMargin * (innerSize / st.currentQRSize)) : rawMargin;
+                const logoSize_px = (innerSize * logoPercent) / 100;
 
                 const ctx = finalCanvas.getContext('2d');
                 ctx.imageSmoothingEnabled = true;
@@ -408,14 +465,18 @@ function processFrameAndLogo(canvas, originalCanvas, bgColor, renderToken) {
                 ctx.fillRect(logoX - logoMarginVal, logoY - logoMarginVal,
                     logoSize_px + logoMarginVal * 2, logoSize_px + logoMarginVal * 2);
 
-                ctx.drawImage(logoImg, logoX, logoY, logoSize_px, logoSize_px);
-
                 if (st.currentLogoPreset === 'custom' && st.logoColor && st.logoColor !== '#000000') {
-                    ctx.save();
-                    ctx.globalCompositeOperation = 'source-atop';
-                    ctx.fillStyle = st.logoColor;
-                    ctx.fillRect(logoX, logoY, logoSize_px, logoSize_px);
-                    ctx.restore();
+                    const tintCanvas = document.createElement('canvas');
+                    tintCanvas.width = Math.max(1, Math.ceil(logoSize_px));
+                    tintCanvas.height = Math.max(1, Math.ceil(logoSize_px));
+                    const tctx = tintCanvas.getContext('2d');
+                    tctx.drawImage(logoImg, 0, 0, tintCanvas.width, tintCanvas.height);
+                    tctx.globalCompositeOperation = 'source-atop';
+                    tctx.fillStyle = st.logoColor;
+                    tctx.fillRect(0, 0, tintCanvas.width, tintCanvas.height);
+                    ctx.drawImage(tintCanvas, logoX, logoY, logoSize_px, logoSize_px);
+                } else {
+                    ctx.drawImage(logoImg, logoX, logoY, logoSize_px, logoSize_px);
                 }
 
                 constrainPreviewCanvas();
@@ -454,7 +515,19 @@ function constrainPreviewCanvas(retries) {
 function generateQRFilename() {
     const type = qrType.value;
     const timestamp = new Date().toISOString().slice(0, 10);
-    const typeLabel = { url: 'url', text: 'text', email: 'email', phone: 'phone', wifi: 'wifi', vcard: 'contact' }[type] || 'qr';
+    const typeLabel = {
+        url: 'url',
+        text: 'text',
+        email: 'email',
+        phone: 'phone',
+        wifi: 'wifi',
+        vcard: 'contact',
+        maps: 'maps',
+        calendar: 'calendar',
+        sms: 'sms',
+        crypto: 'crypto',
+        social: 'social'
+    }[type] || 'qr';
     return `qr-${typeLabel}-${timestamp}`;
 }
 
@@ -480,11 +553,53 @@ downloadSvg.addEventListener('click', () => {
     if (st.qrCode) st.qrCode.download(Object.assign({ name: generateQRFilename(), extension: 'svg' }, getSvgDownloadOptions()));
 });
 
+const copyPngBtn = document.getElementById('copyPngBtn');
+if (copyPngBtn) {
+    copyPngBtn.addEventListener('click', async () => {
+        const canvas = st.qrCode && st.qrCode.canvas;
+        if (!canvas) {
+            showToast('Generate a QR code first', 'warn');
+            return;
+        }
+        if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+            showToast('Image copy not supported in this browser — use PNG download', 'warn');
+            return;
+        }
+        try {
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+            if (!blob) throw new Error('Could not encode PNG');
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+            const origHtml = copyPngBtn.innerHTML;
+            copyPngBtn.textContent = 'Copied!';
+            setTimeout(() => { copyPngBtn.innerHTML = origHtml; }, 1600);
+            showToast('QR image copied to clipboard', 'success');
+        } catch (err) {
+            showToast('Could not copy image to clipboard', 'error');
+        }
+    });
+}
+
 qrType.addEventListener('change', () => {
+    updateTypeChipSelection(qrType.value);
     renderInputFields(deps);
     updateQRCode();
     captureState();
 });
+
+const qrTypeChips = document.getElementById('qrTypeChips');
+if (qrTypeChips) {
+    qrTypeChips.addEventListener('click', (e) => {
+        const chip = e.target.closest('.type-chip');
+        if (!chip) return;
+        const nextType = chip.getAttribute('data-type');
+        if (!nextType || qrType.value === nextType) return;
+        qrType.value = nextType;
+        updateTypeChipSelection(nextType);
+        renderInputFields(deps);
+        updateQRCode();
+        captureState();
+    });
+}
 
 qrSize.addEventListener('input', (e) => {
     st.currentQRSize = parseInt(e.target.value);
@@ -522,6 +637,18 @@ bgColorText.addEventListener('change', (e) => {
         captureState();
     }
 });
+
+const qrShapeGrid = document.getElementById('qrShapeGrid');
+if (qrShapeGrid) {
+    qrShapeGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.qr-shape-btn');
+        if (!btn) return;
+        st.qrShape = btn.getAttribute('data-qr-shape') === 'circle' ? 'circle' : 'square';
+        updateQrShapeSelection();
+        updateQRCode();
+        captureState();
+    });
+}
 
 document.getElementById('shapeGrid').addEventListener('click', (e) => {
     const btn = e.target.closest('.shape-btn');
@@ -646,14 +773,29 @@ if (logoColorText) {
     });
 }
 
-function copyShareLink() {
-    const hash = encodeConfigHash(getConfig());
+function copyShareLink(targetBtn) {
+    const cfg = getConfig();
+    let omittedLogo = false;
+    if (cfg.logoDataUrl && cfg.logoDataUrl.length > 4000) {
+        cfg.logoDataUrl = null;
+        cfg.logoPreset = 'none';
+        omittedLogo = true;
+    }
+    const hash = encodeConfigHash(cfg);
     const url = window.location.href.split('#')[0] + '#' + hash;
     navigator.clipboard.writeText(url).then(() => {
-        const btn = document.getElementById('copyShareLink');
-        const originalText = btn.textContent;
-        btn.textContent = '✅ Copied!';
-        setTimeout(() => { btn.textContent = originalText; }, 2000);
+        const btn = targetBtn || document.getElementById('copyShareLink');
+        if (btn) {
+            const origHtml = btn.innerHTML;
+            btn.textContent = 'Copied!';
+            setTimeout(() => { btn.innerHTML = origHtml; }, 2000);
+        }
+        showToast(
+            omittedLogo ? 'Share link copied (large custom logo omitted)' : 'Share link copied to clipboard',
+            omittedLogo ? 'warn' : 'success'
+        );
+    }).catch(() => {
+        showToast('Could not copy share link', 'error');
     });
 }
 
@@ -701,7 +843,7 @@ document.getElementById('importConfigInput').addEventListener('change', (e) => {
     reader.readAsText(e.target.files[0]);
 });
 
-document.getElementById('copyShareLink').addEventListener('click', copyShareLink);
+document.getElementById('copyShareLink').addEventListener('click', () => copyShareLink());
 document.getElementById('exportConfig').addEventListener('click', exportConfig);
 document.getElementById('importConfig').addEventListener('click', importConfig);
 
@@ -718,17 +860,19 @@ renderTemplates({ onApply: (t) => applyTemplate(t) });
 initPanels(deps);
 initMenu(deps);
 initAnimations();
-initScanner();
+initScanner(deps);
 initBatch();
 
 // ── Reset Design ─────────────────────────────────────────────────────
 function doReset() {
     qrType.value = 'url';
+    updateTypeChipSelection('url');
     renderInputFields(deps);
     fgColorInput.value = '#000000';
     fgColorText.value = '#000000';
     bgColorInput.value = '#ffffff';
     bgColorText.value = '#ffffff';
+    st.qrShape = 'square';
     st.currentPattern = 'square';
     st.currentOuterCorner = 'square';
     st.currentInnerCorner = 'square';
@@ -741,6 +885,8 @@ function doReset() {
     st.currentQRSize = 300;
     qrSize.value = 300;
     qrSizeValue.textContent = '300';
+    if (qrSizeLabel) qrSizeLabel.textContent = '300';
+    if (qrSizeLabel2) qrSizeLabel2.textContent = '300';
     logoSize.value = 20;
     logoSizeValue.textContent = '20';
     logoMargin.value = 10;
@@ -752,6 +898,10 @@ function doReset() {
     frameColorInput.value = '#000000';
     frameColorTextInput.value = '#000000';
     frameTextInput.value = '';
+    const countDisplay = document.getElementById('frameTextCount');
+    if (countDisplay) countDisplay.textContent = '0';
+    const frameLabelPreview = document.getElementById('frameLabelPreview');
+    if (frameLabelPreview) frameLabelPreview.classList.add('hidden');
     st.currentLogoPreset = 'none';
     st.logoDataUrl = null;
     logoImg.src = '';
@@ -760,6 +910,7 @@ function doReset() {
     logoPreview.classList.add('hidden');
     logoInput.value = '';
     logoControls.classList.add('hidden');
+    updateQrShapeSelection();
     updateShapeSelection();
     updateCornerSelection();
     updateFrameSelection();
@@ -785,6 +936,10 @@ function doReset() {
 
 // ── Keyboard Shortcuts (Undo/Redo) ───────────────────────────────────
 document.addEventListener('keydown', (e) => {
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) {
+        return;
+    }
     const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
     const mod = isMac ? e.metaKey : e.ctrlKey;
     if (!mod) return;

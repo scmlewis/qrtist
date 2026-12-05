@@ -14,6 +14,22 @@ function setActive(btn, active) {
     }
 }
 
+export function updateTypeChipSelection(activeType) {
+    document.querySelectorAll('#qrTypeChips .type-chip').forEach(btn => {
+        const active = btn.getAttribute('data-type') === activeType;
+        btn.classList.toggle('selected', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+}
+
+export function updateQrShapeSelection() {
+    document.querySelectorAll('.qr-shape-btn').forEach(btn => {
+        const active = btn.getAttribute('data-qr-shape') === (st.qrShape || 'square');
+        setActive(btn, active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+}
+
 export function updateShapeSelection() {
     document.querySelectorAll('.shape-btn').forEach(btn => {
         setActive(btn, btn.getAttribute('data-pattern') === st.currentPattern);

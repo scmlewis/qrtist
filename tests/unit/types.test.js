@@ -25,12 +25,21 @@ describe('input/types encoders', () => {
         expect(vc).toContain('END:VCARD');
     });
 
-    it('emits iCalendar for calendar type', async () => {
+    it('emits iCalendar with floating local time for calendar type', async () => {
         const { qrTypeConfig } = await import('../../js/input/types.js');
         const cal = qrTypeConfig.calendar.encode({ calTitle: 'Team Meeting', calStart: '2026-08-20T14:00' });
         expect(cal).toContain('BEGIN:VCALENDAR');
         expect(cal).toContain('SUMMARY:Team Meeting');
-        expect(cal).toContain('DTSTART:20260820T140000Z');
+        expect(cal).toContain('DTSTART:20260820T140000');
+        expect(cal).not.toContain('DTSTART:20260820T140000Z');
+    });
+
+    it('handles open WiFi networks and escapes special characters', async () => {
+        const { qrTypeConfig } = await import('../../js/input/types.js');
+        expect(qrTypeConfig.wifi.encode({ wifiSsid: 'Cafe;Guest', wifiPassword: '', wifiSecurity: 'nopass' }))
+            .toBe('WIFI:S:Cafe\\;Guest;T:nopass;P:;;');
+        expect(qrTypeConfig.wifi.encode({ wifiSsid: 'Home:5G', wifiPassword: 'a;b\\c', wifiSecurity: 'WPA' }))
+            .toBe('WIFI:S:Home\\:5G;T:WPA;P:a\\;b\\\\c;;');
     });
 
     it('URL-encodes social usernames', async () => {

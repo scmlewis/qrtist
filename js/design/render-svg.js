@@ -1,4 +1,5 @@
 import { escapeHtml } from '../core/sanitize.js';
+import { hashString, isDecorativeDot, getCircleLayout } from './circle.js';
 
 function _svgRoundRect(x, y, w, h, r) {
     return `M${x + r},${y} L${x + w - r},${y} Q${x + w},${y} ${x + w},${y + r} L${x + w},${y + h - r} Q${x + w},${y + h} ${x + w - r},${y + h} L${x + r},${y + h} Q${x},${y + h} ${x},${y + h - r} L${x},${y + r} Q${x},${y} ${x + r},${y} Z`;
@@ -90,6 +91,7 @@ export function generateStyledSVG(data, opts) {
     const outerType = opts.cornersSquareOptions?.type || 'square';
     const innerType = opts.cornersDotOptions?.type || 'square';
     const ecLevel = opts.errorCorrectionLevel || 'M';
+    const qrShape = opts.qrShape === 'circle' ? 'circle' : 'square';
     const frameStyle = opts.frameStyle || 'none';
     const frameColor = opts.frameColor || '#000000';
     const frameText = opts.frameText || '';
@@ -107,8 +109,6 @@ export function generateStyledSVG(data, opts) {
     }
 
     const numModules = qr.modules.size;
-    const margin = 2;
-    const mSize = size / (numModules + margin * 2);
     const FRAME_PAD = 20;
     const TEXT_BAR_H = 44;
     const hasFrame = frameStyle && frameStyle !== 'none' && frameStyle !== 'text-only';
@@ -126,41 +126,101 @@ export function generateStyledSVG(data, opts) {
     let svgParts = [];
 
     // Root SVG
-    svgParts.push(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" shape-rendering="crispEdges" width="${finalW}" height="${finalH}" viewBox="0 0 ${finalW} ${finalH}">`);
+    const shapeRendering = qrShape === 'circle' ? 'geometricPrecision' : 'crispEdges';
+    svgParts.push(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" shape-rendering="${shapeRendering}" width="${finalW}" height="${finalH}" viewBox="0 0 ${finalW} ${finalH}">`);
 
     // Defs: gradient
     if (fgColor2) {
         svgParts.push(`<defs><linearGradient id="qrGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${escapeHtml(fgColor)}"/><stop offset="100%" stop-color="${escapeHtml(fgColor2)}"/></linearGradient></defs>`);
     }
 
-    // Background
-    svgParts.push(`<rect width="${finalW}" height="${finalH}" fill="${escapeHtml(bgColor)}"/>`);
-
     const fill = fgColor2 ? 'url(#qrGrad)' : escapeHtml(fgColor);
+    let mSize;
+    let innerQrSize = size;
+    let finderPositions;
 
-    // Data modules (skip finder regions)
-    let modulesSvg = '';
-    for (let row = 0; row < numModules; row++) {
-        for (let col = 0; col < numModules; col++) {
-            if (row < 7 && col < 7) continue;
-            if (row < 7 && col >= numModules - 7) continue;
-            if (row >= numModules - 7 && col < 7) continue;
-            if (qr.modules.data[row * numModules + col]) {
-                const x = (col + margin) * mSize + qrX;
-                const y = (row + margin) * mSize + qrY;
-                modulesSvg += _svgModuleShape(pattern, x, y, mSize);
+    if (qrShape === 'circle') {
+        const layout = getCircleLayout(size, numModules);
+        mSize = layout.mSize;
+        innerQrSize = layout.innerSize;
+        const circleCx = finalW / 2;
+        const circleCy = (hasFrame ? size + FRAME_PAD * 2 : size) / 2;
+        const bgRadius = hasFrame ? (size + FRAME_PAD * 2) / 2 : layout.radius;
+
+        // Circular background (transparent outside the circle)
+        svgParts.push(`<circle cx="${circleCx}" cy="${circleCy}" r="${bgRadius}" fill="${escapeHtml(bgColor)}"/>`);
+
+        // Decorative crescent dots + real QR data modules
+        let modulesSvg = '';
+        const seed = hashString(data);
+        for (let row = -layout.padModules; row < numModules + layout.padModules; row++) {
+            for (let col = -layout.padModules; col < numModules + layout.padModules; col++) {
+                if (
+                    row >= -layout.quietZone &&
+                    row < numModules + layout.quietZone &&
+                    col >= -layout.quietZone &&
+                    col < numModules + layout.quietZone
+                ) continue;
+                const x = layout.qrOriginX + col * mSize;
+                const y = layout.qrOriginY + row * mSize;
+                const dcx = x + mSize / 2 - layout.cx;
+                const dcy = y + mSize / 2 - layout.cy;
+                if (Math.hypot(dcx, dcy) <= layout.maxDotRadius && isDecorativeDot(seed, row, col)) {
+                    modulesSvg += _svgModuleShape(pattern, x + qrX, y + qrY, mSize);
+                }
             }
         }
+        for (let row = 0; row < numModules; row++) {
+            for (let col = 0; col < numModules; col++) {
+                if (row < 7 && col < 7) continue;
+                if (row < 7 && col >= numModules - 7) continue;
+                if (row >= numModules - 7 && col < 7) continue;
+                if (qr.modules.data[row * numModules + col]) {
+                    const x = layout.qrOriginX + col * mSize + qrX;
+                    const y = layout.qrOriginY + row * mSize + qrY;
+                    modulesSvg += _svgModuleShape(pattern, x, y, mSize);
+                }
+            }
+        }
+        svgParts.push(`<g fill="${fill}">${modulesSvg}</g>`);
+
+        finderPositions = [
+            [layout.qrOriginX + qrX, layout.qrOriginY + qrY],
+            [layout.qrOriginX + (numModules - 7) * mSize + qrX, layout.qrOriginY + qrY],
+            [layout.qrOriginX + qrX, layout.qrOriginY + (numModules - 7) * mSize + qrY]
+        ];
+    } else {
+        const margin = 2;
+        mSize = size / (numModules + margin * 2);
+
+        // Background
+        svgParts.push(`<rect width="${finalW}" height="${finalH}" fill="${escapeHtml(bgColor)}"/>`);
+
+        // Data modules (skip finder regions)
+        let modulesSvg = '';
+        for (let row = 0; row < numModules; row++) {
+            for (let col = 0; col < numModules; col++) {
+                if (row < 7 && col < 7) continue;
+                if (row < 7 && col >= numModules - 7) continue;
+                if (row >= numModules - 7 && col < 7) continue;
+                if (qr.modules.data[row * numModules + col]) {
+                    const x = (col + margin) * mSize + qrX;
+                    const y = (row + margin) * mSize + qrY;
+                    modulesSvg += _svgModuleShape(pattern, x, y, mSize);
+                }
+            }
+        }
+        svgParts.push(`<g fill="${fill}">${modulesSvg}</g>`);
+
+        finderPositions = [
+            [(0 + margin) * mSize + qrX, (0 + margin) * mSize + qrY],
+            [(numModules - 7 + margin) * mSize + qrX, (0 + margin) * mSize + qrY],
+            [(0 + margin) * mSize + qrX, (numModules - 7 + margin) * mSize + qrY]
+        ];
     }
-    svgParts.push(`<g fill="${fill}">${modulesSvg}</g>`);
 
     // Finder patterns (3 corners)
     const finderSize = mSize * 7;
-    const finderPositions = [
-        [(0 + margin) * mSize + qrX, (0 + margin) * mSize + qrY],
-        [(numModules - 7 + margin) * mSize + qrX, (0 + margin) * mSize + qrY],
-        [(0 + margin) * mSize + qrX, (numModules - 7 + margin) * mSize + qrY]
-    ];
 
     for (const [fx, fy] of finderPositions) {
         const outerS = finderSize;
@@ -185,24 +245,45 @@ export function generateStyledSVG(data, opts) {
 
     // Frame
     if (hasFrame) {
-        const fp = FRAME_PAD;
-        const fw = size;
-        const fh = size;
         svgParts.push(`<g fill="none" stroke="${escapeHtml(frameColor)}" shape-rendering="auto">`);
-        switch (frameStyle) {
-            case 'simple':
-                svgParts.push(`<rect x="${fp}" y="${fp}" width="${fw}" height="${fh}" stroke-width="2"/>`);
-                break;
-            case 'rounded-rect':
-                svgParts.push(`<path d="${_svgRoundRect(fp, fp, fw, fh, 20)}" stroke-width="3"/>`);
-                break;
-            case 'thick-border':
-                svgParts.push(`<rect x="${fp}" y="${fp}" width="${fw}" height="${fh}" stroke-width="8"/>`);
-                break;
-            case 'double':
-                svgParts.push(`<rect x="${fp}" y="${fp}" width="${fw}" height="${fh}" stroke-width="2"/>`);
-                svgParts.push(`<rect x="${fp + 7}" y="${fp + 7}" width="${fw - 14}" height="${fh - 14}" stroke-width="2"/>`);
-                break;
+        if (qrShape === 'circle') {
+            const cCx = finalW / 2;
+            const cCy = (size + FRAME_PAD * 2) / 2;
+            const outerR = (size + FRAME_PAD * 2) / 2 - 10;
+            switch (frameStyle) {
+                case 'simple':
+                    svgParts.push(`<circle cx="${cCx}" cy="${cCy}" r="${outerR}" stroke-width="2"/>`);
+                    break;
+                case 'rounded-rect':
+                    svgParts.push(`<circle cx="${cCx}" cy="${cCy}" r="${outerR}" stroke-width="3" stroke-dasharray="8 6" stroke-linecap="round"/>`);
+                    break;
+                case 'thick-border':
+                    svgParts.push(`<circle cx="${cCx}" cy="${cCy}" r="${outerR}" stroke-width="8"/>`);
+                    break;
+                case 'double':
+                    svgParts.push(`<circle cx="${cCx}" cy="${cCy}" r="${outerR}" stroke-width="2"/>`);
+                    svgParts.push(`<circle cx="${cCx}" cy="${cCy}" r="${outerR - 7}" stroke-width="2"/>`);
+                    break;
+            }
+        } else {
+            const fp = FRAME_PAD;
+            const fw = size;
+            const fh = size;
+            switch (frameStyle) {
+                case 'simple':
+                    svgParts.push(`<rect x="${fp}" y="${fp}" width="${fw}" height="${fh}" stroke-width="2"/>`);
+                    break;
+                case 'rounded-rect':
+                    svgParts.push(`<path d="${_svgRoundRect(fp, fp, fw, fh, 20)}" stroke-width="3"/>`);
+                    break;
+                case 'thick-border':
+                    svgParts.push(`<rect x="${fp}" y="${fp}" width="${fw}" height="${fh}" stroke-width="8"/>`);
+                    break;
+                case 'double':
+                    svgParts.push(`<rect x="${fp}" y="${fp}" width="${fw}" height="${fh}" stroke-width="2"/>`);
+                    svgParts.push(`<rect x="${fp + 7}" y="${fp + 7}" width="${fw - 14}" height="${fh - 14}" stroke-width="2"/>`);
+                    break;
+            }
         }
         svgParts.push(`</g>`);
     }
@@ -211,7 +292,7 @@ export function generateStyledSVG(data, opts) {
     if (hasText) {
         const barY = finalH - TEXT_BAR_H;
         const barPad = 8;
-        const barR = 8;
+        const barR = qrShape === 'circle' ? Math.floor((TEXT_BAR_H - 8) / 2) : 8;
         const fontSize = Math.min(16, Math.floor(TEXT_BAR_H * 0.5));
         svgParts.push(`<path d="${_svgRoundRect(barPad, barY + 4, finalW - barPad * 2, TEXT_BAR_H - 8, barR)}" fill="${escapeHtml(frameColor)}" shape-rendering="auto"/>`);
         svgParts.push(`<text x="${finalW / 2}" y="${barY + TEXT_BAR_H / 2 + 2}" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="${fontSize}" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="middle" shape-rendering="auto">${escapeHtml(frameText)}</text>`);
@@ -220,11 +301,12 @@ export function generateStyledSVG(data, opts) {
     // Logo
     if (hasLogo) {
         const logoPct = Math.min(logoSizePercent, 30);
-        const logoPx = (size * logoPct) / 100;
+        const logoPx = (innerQrSize * logoPct) / 100;
         const lx = (size - logoPx) / 2 + qrX;
         const ly = (size - logoPx) / 2 + qrY;
+        const effectiveMargin = qrShape === 'circle' ? Math.round(logoMargin * (innerQrSize / size)) : logoMargin;
         // White backing rect
-        svgParts.push(`<rect x="${lx - logoMargin}" y="${ly - logoMargin}" width="${logoPx + logoMargin * 2}" height="${logoPx + logoMargin * 2}" fill="${escapeHtml(bgColor)}" shape-rendering="auto"/>`);
+        svgParts.push(`<rect x="${lx - effectiveMargin}" y="${ly - effectiveMargin}" width="${logoPx + effectiveMargin * 2}" height="${logoPx + effectiveMargin * 2}" fill="${escapeHtml(bgColor)}" shape-rendering="auto"/>`);
         svgParts.push(`<image x="${lx}" y="${ly}" width="${logoPx}" height="${logoPx}" href="${escapeHtml(logoDataUrl)}" shape-rendering="auto"/>`);
         if (logoColor && logoColor !== '#000000') {
             svgParts.push(`<rect x="${lx}" y="${ly}" width="${logoPx}" height="${logoPx}" fill="${escapeHtml(logoColor)}" opacity="0.5" style="mix-blend-mode:multiply" shape-rendering="auto"/>`);

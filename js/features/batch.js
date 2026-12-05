@@ -1,13 +1,18 @@
 import { showToast } from '../core/toast.js';
 import { st } from '../core/state.js';
-import { fgColorInput, bgColorInput, qrSize } from '../core/dom.js';
+import { fgColorInput, bgColorInput, qrSize, frameColorInput, frameTextInput } from '../core/dom.js';
+import { generateStyledSVG } from '../design/render-svg.js';
+import { escapeHtml } from '../core/sanitize.js';
 
 function createBatchQR(data, opts) {
+    const dotsOpts = { color: opts.color || fgColorInput.value, type: st.currentPattern };
+    if (st.useGradient && !opts.color) dotsOpts.gradient = st.gradientColor2;
     return new QRCodeStyling({
         width: opts.width,
         height: opts.height,
         data,
-        dotsOptions: { color: opts.color || fgColorInput.value, type: st.currentPattern },
+        qrShape: st.qrShape || 'square',
+        dotsOptions: dotsOpts,
         backgroundOptions: { color: bgColorInput.value },
         cornersSquareOptions: { type: st.currentOuterCorner },
         cornersDotOptions: { type: st.currentInnerCorner },
@@ -83,6 +88,11 @@ export function initBatch() {
     closeBtn.addEventListener('click', closeOverlay);
     backBtn.addEventListener('click', closeOverlay);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !overlay.classList.contains('hidden')) {
+            closeOverlay();
+        }
+    });
 
     pasteTab.addEventListener('click', () => {
         pasteTab.style.background = 'var(--md-primary)';
@@ -102,7 +112,11 @@ export function initBatch() {
     });
 
     pasteInput.addEventListener('input', () => {
-        const lines = pasteInput.value.split('\n').map(l => l.trim()).filter(l => l.length > 0).slice(0, 100);
+        const allLines = pasteInput.value.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+        if (allLines.length > 100) {
+            showToast('Batch limited to 100 codes — extra lines ignored', 'warn');
+        }
+        const lines = allLines.slice(0, 100);
         batchItems = lines.map((line, i) => ({ data: line, label: `qr-${String(i + 1).padStart(3, '0')}`, color: null }));
         renderPreview();
     });
@@ -123,19 +137,35 @@ export function initBatch() {
         const reader = new FileReader();
         reader.onload = (e) => {
             const text = e.target.result;
-            const rows = text.split('\n').map(r => r.trim()).filter(r => r.length > 0);
-            if (rows.length < 2) return;
-            const headers = parseCsvLine(rows[0]).map(h => h.toLowerCase());
-            const dataIdx = headers.indexOf('data');
-            const labelIdx = headers.indexOf('label');
-            const colorIdx = headers.indexOf('color');
+            const rows = text.split(/\r?\n/).map(r => r.trim()).filter(r => r.length > 0);
+            if (rows.length === 0) {
+                showToast('CSV file is empty', 'warn');
+                return;
+            }
+            const firstCols = parseCsvLine(rows[0]).map(h => h.toLowerCase());
+            const hasHeader = firstCols.includes('data') || firstCols.includes('label') || firstCols.includes('color');
+            const startIdx = hasHeader ? 1 : 0;
+            const dataIdx = hasHeader ? firstCols.indexOf('data') : 0;
+            const labelIdx = hasHeader ? firstCols.indexOf('label') : -1;
+            const colorIdx = hasHeader ? firstCols.indexOf('color') : -1;
+            const totalDataRows = rows.length - startIdx;
+            if (totalDataRows <= 0) {
+                showToast('No data rows found in CSV', 'warn');
+                return;
+            }
+            if (totalDataRows > 100) {
+                showToast('Batch limited to 100 codes — extra rows ignored', 'warn');
+            }
             batchItems = [];
-            for (let i = 1; i < Math.min(rows.length, 101); i++) {
+            for (let i = startIdx; i < Math.min(rows.length, startIdx + 100); i++) {
                 const cols = parseCsvLine(rows[i]);
+                const data = dataIdx >= 0 ? cols[dataIdx] : cols[0];
+                if (!data) continue;
+                const itemIndex = batchItems.length + 1;
                 batchItems.push({
-                    data: dataIdx >= 0 ? cols[dataIdx] : cols[0],
-                    label: labelIdx >= 0 ? cols[labelIdx] : `qr-${String(i).padStart(3, '0')}`,
-                    color: colorIdx >= 0 ? cols[colorIdx] : null
+                    data,
+                    label: (labelIdx >= 0 && cols[labelIdx]) ? cols[labelIdx] : `qr-${String(itemIndex).padStart(3, '0')}`,
+                    color: (colorIdx >= 0 && cols[colorIdx]) ? cols[colorIdx] : null
                 });
             }
             renderPreview();
@@ -185,6 +215,7 @@ export function initBatch() {
         const zip = new JSZip();
         const size = parseInt(qrSize.value) || 300;
 
+        const origZipHtml = downloadZip.innerHTML;
         downloadZip.textContent = 'Generating...';
         downloadZip.disabled = true;
 
@@ -216,21 +247,65 @@ export function initBatch() {
         a.click();
         URL.revokeObjectURL(url);
 
-        downloadZip.textContent = 'Download ZIP';
+        downloadZip.innerHTML = origZipHtml;
         downloadZip.disabled = false;
     });
 
     downloadSheet.addEventListener('click', () => {
         if (!batchItems.length) return;
-        const csvContent = 'data,label,color\r\n' + batchItems.map(item =>
-            [item.data, item.label, item.color || ''].map(escapeCsv).join(',')
-        ).join('\r\n');
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+        const cols = Math.min(4, batchItems.length);
+        const rows = Math.ceil(batchItems.length / cols);
+        const cellW = 240;
+        const qrDim = 200;
+        const labelH = 28;
+        const gap = 20;
+        const pad = 24;
+        const cellH = qrDim + labelH;
+        const sheetW = pad * 2 + cols * cellW + (cols - 1) * gap;
+        const sheetH = pad * 2 + rows * cellH + (rows - 1) * gap;
+
+        const parts = [
+            `<svg xmlns="http://www.w3.org/2000/svg" width="${sheetW}" height="${sheetH}" viewBox="0 0 ${sheetW} ${sheetH}">`,
+            `<rect width="${sheetW}" height="${sheetH}" fill="#ffffff"/>`
+        ];
+
+        batchItems.forEach((item, i) => {
+            const col = i % cols;
+            const row = Math.floor(i / cols);
+            const x = pad + col * (cellW + gap);
+            const y = pad + row * (cellH + gap);
+            const dotsOpts = { color: item.color || fgColorInput.value, type: st.currentPattern };
+            if (st.useGradient && !item.color) dotsOpts.gradient = st.gradientColor2;
+            const itemSvg = generateStyledSVG(item.data, {
+                width: qrDim,
+                qrShape: st.qrShape || 'square',
+                dotsOptions: dotsOpts,
+                backgroundOptions: { color: bgColorInput.value },
+                cornersSquareOptions: { type: st.currentOuterCorner },
+                cornersDotOptions: { type: st.currentInnerCorner },
+                errorCorrectionLevel: 'M',
+                frameStyle: st.selectedFrame || 'none',
+                frameColor: frameColorInput ? frameColorInput.value : '#000000',
+                frameText: ''
+            });
+            if (!itemSvg) return;
+            // Scope gradient IDs per cell so multiple SVGs don't collide
+            const scopedSvg = itemSvg.replace(/qrGrad/g, `qrGrad_${i}`).replace(/qrClip/g, `qrClip_${i}`);
+            const offsetX = x + (cellW - qrDim) / 2;
+            parts.push(`<g transform="translate(${offsetX}, ${y})">`);
+            parts.push(`<svg width="${qrDim}" height="${qrDim}" viewBox="0 0 ${qrDim} ${qrDim}">${scopedSvg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')}</svg>`);
+            parts.push(`</g>`);
+            parts.push(`<text x="${x + cellW / 2}" y="${y + qrDim + 18}" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" font-size="12" font-weight="600" fill="#1f2937" text-anchor="middle">${escapeHtml(item.label)}</text>`);
+        });
+
+        parts.push(`</svg>`);
+        const blob = new Blob([parts.join('\n')], { type: 'image/svg+xml;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'qrtist-batch.csv';
+        a.download = 'qrtist-sheet.svg';
         a.click();
         URL.revokeObjectURL(url);
+        showToast('Downloaded SVG sheet', 'success');
     });
 }
