@@ -153,9 +153,9 @@
                             <div class="mb-4 pb-4" style="border-bottom: 1px solid var(--md-outline-variant);">
                                 <h3 class="text-xs font-semibold uppercase tracking-wider mb-3" style="color: var(--md-on-surface-variant);">Getting Started</h3>
                                 <div class="space-y-2 text-sm" style="color: var(--md-on-surface);">
-                                    <p class="flex items-center gap-2"><span class="w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px] font-bold" style="background: var(--md-primary);">1</span> Choose type &amp; enter data</p>
-                                    <p class="flex items-center gap-2"><span class="w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px] font-bold" style="background: var(--md-tertiary);">2</span> Pick a template or customize</p>
-                                    <p class="flex items-center gap-2"><span class="w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px] font-bold" style="background: var(--md-secondary);">3</span> Download PNG or SVG — free</p>
+                                    <p class="flex items-center gap-2"><span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold" style="background: var(--md-primary); color: var(--md-on-primary);">1</span> Choose type &amp; enter data</p>
+                                    <p class="flex items-center gap-2"><span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold" style="background: var(--md-tertiary); color: var(--md-on-tertiary);">2</span> Pick a template or customize</p>
+                                    <p class="flex items-center gap-2"><span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold" style="background: var(--md-secondary); color: var(--md-on-secondary);">3</span> Download PNG or SVG — free</p>
                                 </div>
                             </div>
                             <!-- About -->
@@ -266,7 +266,7 @@
                             <button type="button" class="type-chip" data-type="crypto" aria-pressed="false"><i data-lucide="coins" class="w-3.5 h-3.5"></i><span>Crypto</span></button>
                             <button type="button" class="type-chip" data-type="social" aria-pressed="false"><i data-lucide="at-sign" class="w-3.5 h-3.5"></i><span>Social</span></button>
                         </div>
-                        <select id="qrType" aria-label="Select QR code type" class="sr-only">
+                        <select id="qrType" aria-hidden="true" tabindex="-1" class="sr-only">
                             <option value="url">URL</option>
                             <option value="text">Text</option>
                             <option value="email">Email</option>
@@ -307,9 +307,14 @@
                             </span>
                             <span class="font-mono qr-dimension opacity-75"><span id="qrSizeLabel">300</span>&times;<span id="qrSizeLabel2">300</span>px</span>
                             <button type="button" id="mobilePreviewExpandBtn" class="mobile-expand-btn" aria-label="Expand preview" aria-expanded="false" title="Toggle preview size">
-                                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                                <i data-lucide="maximize-2" class="icon-expand w-3.5 h-3.5"></i>
+                                <i data-lucide="minimize-2" class="icon-collapse w-3.5 h-3.5 hidden"></i>
                             </button>
                         </div>
+                    </div>
+                    <div id="scanPreviewPlaceholder" class="scan-placeholder hidden flex-1 flex flex-col items-center justify-center text-center gap-2 py-8 px-4 w-full">
+                        <i data-lucide="scan-qr-code" class="w-10 h-10 opacity-40" style="color: var(--md-on-surface-variant);"></i>
+                        <p class="text-xs" style="color: var(--md-on-surface-variant);">Uploaded QR image &amp; detection overlay will appear here</p>
                     </div>
                     <div class="preview-stage-row w-full flex items-center justify-center gap-4">
                         <div id="qrCodeContainer" class="qr-stage rounded-xl p-3 flex items-center justify-center"></div>
@@ -734,7 +739,7 @@
             <div class="w-full max-w-4xl max-h-[90vh] rounded-2xl overflow-hidden flex flex-col" style="background: var(--md-surface-container); border: 1px solid var(--md-outline-variant);">
                 <div class="flex items-center justify-between px-5 py-4" style="border-bottom: 1px solid var(--md-outline-variant);">
                     <h2 id="batchModalTitle" class="text-lg font-bold" style="color: var(--md-on-surface);">Batch Generate</h2>
-                    <button id="batchCloseBtn" class="p-2 rounded-lg transition-colors" style="color: var(--md-on-surface-variant);">
+                    <button id="batchCloseBtn" aria-label="Close batch dialog" class="p-2 rounded-lg transition-colors" style="color: var(--md-on-surface-variant);">
                         <i data-lucide="x" class="w-5 h-5"></i>
                     </button>
                 </div>
@@ -758,16 +763,16 @@
                         <div id="batchGrid" class="grid grid-cols-4 gap-3"></div>
                     </div>
                 </div>
-                <div class="flex items-center justify-between px-5 py-4" style="border-top: 1px solid var(--md-outline-variant);">
-                    <button id="batchBackBtn" class="px-4 py-2 rounded-xl text-sm font-semibold" style="color: var(--md-on-surface-variant);">Back to Generator</button>
-                    <div class="flex gap-2">
-                        <button id="batchDownloadZip" class="hidden px-4 py-2 rounded-xl text-sm font-semibold" style="background: var(--md-primary); color: var(--md-on-primary);">
-                            <i data-lucide="download" class="w-4 h-4 inline-block mr-1 align-middle"></i>
-                            Download ZIP
+                <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 px-5 py-4" style="border-top: 1px solid var(--md-outline-variant);">
+                    <button id="batchBackBtn" class="px-4 py-2 rounded-xl text-sm font-semibold text-center" style="color: var(--md-on-surface-variant);">Back to Generator</button>
+                    <div class="grid grid-cols-2 sm:flex gap-2">
+                        <button id="batchDownloadZip" class="hidden flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap" style="background: var(--md-primary); color: var(--md-on-primary);">
+                            <i data-lucide="download" class="w-4 h-4 flex-shrink-0"></i>
+                            <span>Download ZIP</span>
                         </button>
-                        <button id="batchDownloadSheet" class="hidden px-4 py-2 rounded-xl text-sm font-semibold" style="background: var(--md-tertiary-container); color: var(--md-on-tertiary-container);">
-                            <i data-lucide="layout-grid" class="w-4 h-4 inline-block mr-1 align-middle"></i>
-                            Download Sheet (SVG)
+                        <button id="batchDownloadSheet" class="hidden flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap" style="background: var(--md-tertiary-container); color: var(--md-on-tertiary-container);">
+                            <i data-lucide="layout-grid" class="w-4 h-4 flex-shrink-0"></i>
+                            <span>SVG Sheet</span>
                         </button>
                     </div>
                 </div>

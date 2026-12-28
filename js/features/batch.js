@@ -205,7 +205,7 @@ export function initBatch() {
             thumb.appendChild(label);
             grid.appendChild(thumb);
 
-            const miniQr = createBatchQR(item.data, { width: 80, height: 80, color: item.color });
+            const miniQr = createBatchQR(item.data, { width: 72, height: 72, color: item.color });
             miniQr.append(canvasWrap);
         });
     }

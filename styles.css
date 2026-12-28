@@ -388,7 +388,8 @@ header {
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;
-        padding-right: 2px;
+        padding-right: 8px;
+        padding-bottom: 12px;
     }
     .panel-data #inputFields::-webkit-scrollbar { width: 4px; }
     .panel-data #inputFields::-webkit-scrollbar-track { background: transparent; }
@@ -500,7 +501,18 @@ header {
 body.scan-mode-active #panelDesign,
 body.scan-mode-active .preview-export-stack,
 body.scan-mode-active #mobileTabBar,
-body.scan-mode-active #mobilePreviewExpandBtn {
+body.scan-mode-active #mobilePreviewExpandBtn,
+body.scan-mode-active #previewStatus,
+body.scan-mode-active #panelPreview .qr-dimension,
+body.scan-mode-active #contrastWarning,
+body.scan-mode-active #scannabilityInfo,
+body.scan-mode-active #frameLabelPreview {
+    display: none !important;
+}
+body.scan-mode-active:not(.scan-has-preview) #scanPreviewPlaceholder {
+    display: flex !important;
+}
+body.scan-mode-active.scan-has-preview #scanPreviewPlaceholder {
     display: none !important;
 }
 @media (min-width: 1024px) {
@@ -518,6 +530,9 @@ body.scan-mode-active #mobilePreviewExpandBtn {
     body.scan-mode-active .panel-preview {
         position: static;
     }
+    body.scan-mode-active:not(.scan-has-preview) #panelPreview {
+        display: none !important;
+    }
 }
 
 /* Content panel scrolling */
@@ -526,6 +541,8 @@ body.scan-mode-active #mobilePreviewExpandBtn {
     overflow-y: auto;
     overflow-x: hidden;
     min-height: 0;
+    padding-right: 16px;
+    padding-bottom: 16px;
 }
 .design-content::-webkit-scrollbar { width: 4px; }
 .design-content::-webkit-scrollbar-track { background: transparent; }
@@ -862,11 +879,17 @@ hr {
    M3 Focus Rings
    ══════════════════════════════════════════════════════════════════════════════ */
 input:focus-visible,
+textarea:focus-visible,
 select:focus-visible,
 button:focus-visible {
     outline: 2px solid var(--md-primary);
-    outline-offset: 3px;
+    outline-offset: 2px;
     transition: outline-offset 0.15s ease;
+}
+textarea:focus {
+    outline: none;
+    border-color: var(--md-primary) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-primary) 28%, transparent);
 }
 
 /* Logo grid drag feedback */
@@ -1155,34 +1178,47 @@ button,
     .grid-layout > #panelDesign.mobile-active-panel {
         display: flex !important;
     }
-    /* Sticky compact live preview pinned at top on mobile — zero blind editing */
+    /* Sticky compact live preview pinned cleanly below header on mobile — zero blind editing */
     .panel-preview {
         position: sticky;
-        top: 62px;
+        top: 66px;
         z-index: 30;
         padding: 12px 14px !important;
         gap: 10px !important;
-        background: rgba(23, 28, 40, 0.94) !important;
+        background: rgba(23, 28, 40, 0.96) !important;
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
         box-shadow: var(--md-elevation-2);
     }
+    .panel-preview.mobile-preview-expanded {
+        position: static;
+    }
     .mobile-expand-btn {
         display: inline-flex;
+    }
+    .panel-preview.mobile-preview-expanded .icon-expand {
+        display: none;
+    }
+    .panel-preview.mobile-preview-expanded .icon-collapse {
+        display: inline-block;
     }
     .panel-preview:not(.mobile-preview-expanded) .preview-stage-row {
         flex-direction: row;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
     }
     .panel-preview:not(.mobile-preview-expanded) #qrCodeContainer {
-        min-width: 88px !important;
-        min-height: 88px !important;
-        width: 88px;
-        height: 88px;
-        padding: 6px !important;
+        min-width: 80px !important;
+        min-height: 80px !important;
+        width: 80px;
+        height: 80px;
+        padding: 5px !important;
         flex-shrink: 0;
         cursor: pointer;
+    }
+    .panel-preview:not(.mobile-preview-expanded) .preview-util-btn {
+        padding: 6px 3px;
+        font-size: 0.65rem;
     }
     .panel-preview:not(.mobile-preview-expanded) #qrCodeContainer canvas {
         width: 100% !important;
@@ -1361,6 +1397,11 @@ select:focus {
 #batchOverlay .batch-thumb {
     width: 80px;
     height: 80px;
+    padding: 4px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     border-radius: 0.5rem;
     background: var(--md-surface-container-highest);
     border: 1px solid var(--md-outline-variant);

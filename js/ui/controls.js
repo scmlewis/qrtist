@@ -5,6 +5,7 @@ const ACTIVE_CLASSES = ['selected', 'border-2', 'border-blue-500', 'bg-blue-50',
 const INACTIVE_CLASSES = ['border', 'border-gray-200', 'dark:border-gray-600'];
 
 function setActive(btn, active) {
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     if (active) {
         btn.classList.remove(...INACTIVE_CLASSES);
         btn.classList.add(...ACTIVE_CLASSES);

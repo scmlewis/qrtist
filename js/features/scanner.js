@@ -24,7 +24,7 @@ export function initScanner(deps) {
     if (!modeGenerate || !modeScan) return;
 
     function showGenerateMode() {
-        document.body.classList.remove('scan-mode-active');
+        document.body.classList.remove('scan-mode-active', 'scan-has-preview');
         modeGenerate.style.background = 'var(--md-primary)';
         modeGenerate.style.color = 'var(--md-on-primary)';
         modeScan.style.background = 'transparent';
@@ -47,6 +47,7 @@ export function initScanner(deps) {
 
     function showScanMode() {
         document.body.classList.add('scan-mode-active');
+        document.body.classList.remove('scan-has-preview');
         modeScan.style.background = 'var(--md-primary)';
         modeScan.style.color = 'var(--md-on-primary)';
         modeGenerate.style.background = 'transparent';
@@ -240,6 +241,7 @@ export function initScanner(deps) {
     }
 
     function showScanPreview(img, location) {
+        document.body.classList.add('scan-has-preview');
         const container = qrCodeContainer;
         container.innerHTML = '';
         container.classList.remove('hidden');
