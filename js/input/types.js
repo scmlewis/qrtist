@@ -1,10 +1,10 @@
 const escapeWifi = (str) => String(str || '').replace(/([\\;,:"])/g, '\\$1');
 
 export const qrTypeConfig = {
-    url: { fields: [{ id: 'urlInput', label: 'URL', type: 'text', placeholder: 'https://example.com', value: 'https://google.com' }], encode: (values) => values.urlInput || 'https://google.com' },
-    text: { fields: [{ id: 'textInput', label: 'Text', type: 'text', placeholder: 'Enter text', value: 'Hello World' }], encode: (values) => values.textInput || 'Hello World' },
-    email: { fields: [{ id: 'emailInput', label: 'Email', type: 'email', placeholder: 'test@example.com', value: 'test@example.com' }, { id: 'subjectInput', label: 'Subject (optional)', type: 'text', placeholder: 'Subject' }], encode: (values) => `mailto:${values.emailInput || 'test@example.com'}${values.subjectInput ? '?subject=' + encodeURIComponent(values.subjectInput) : ''}` },
-    phone: { fields: [{ id: 'phoneInput', label: 'Phone Number', type: 'tel', placeholder: '+1234567890', value: '+14155552671' }], encode: (values) => `tel:${values.phoneInput || '+14155552671'}` },
+    url: { fields: [{ id: 'urlInput', label: 'URL', type: 'url', placeholder: 'https://example.com', value: 'https://google.com' }], encode: (values) => (values.urlInput || '').trim() },
+    text: { fields: [{ id: 'textInput', label: 'Text', type: 'text', placeholder: 'Enter text', value: 'Hello World' }], encode: (values) => (values.textInput || '').trim() },
+    email: { fields: [{ id: 'emailInput', label: 'Email', type: 'email', placeholder: 'test@example.com', value: 'test@example.com' }, { id: 'subjectInput', label: 'Subject (optional)', type: 'text', placeholder: 'Subject' }], encode: (values) => { const email = (values.emailInput || '').trim(); if (!email) return ''; return `mailto:${email}${values.subjectInput ? '?subject=' + encodeURIComponent(values.subjectInput) : ''}`; } },
+    phone: { fields: [{ id: 'phoneInput', label: 'Phone Number', type: 'tel', placeholder: '+1234567890', value: '+14155552671' }], encode: (values) => { const num = (values.phoneInput || '').trim(); return num ? `tel:${num}` : ''; } },
     wifi: {
         fields: [
             { id: 'wifiSsid', label: 'Network Name (SSID)', type: 'text', placeholder: 'MyWiFi', value: 'MyNetwork', help: 'The WiFi network name users will see' },
@@ -12,7 +12,9 @@ export const qrTypeConfig = {
             { id: 'wifiSecurity', label: 'Security Type', type: 'select', options: [{ value: 'WPA', label: 'WPA/WPA2' }, { value: 'WEP', label: 'WEP' }, { value: 'nopass', label: 'Open' }], value: 'WPA', help: 'Select your network security type' }
         ],
         encode: (values) => {
-            const ssid = escapeWifi(values.wifiSsid || 'MyNetwork');
+            const rawSsid = (values.wifiSsid || '').trim();
+            if (!rawSsid) return '';
+            const ssid = escapeWifi(rawSsid);
             const security = values.wifiSecurity || 'WPA';
             const password = security === 'nopass' ? '' : escapeWifi(values.wifiPassword ?? '');
             return `WIFI:S:${ssid};T:${security};P:${password};;`;
@@ -28,12 +30,16 @@ export const qrTypeConfig = {
         { id: 'vcardAddress', label: 'Address', type: 'text', placeholder: '123 Main St, City, Country', value: '', help: 'Physical address' },
         { id: 'vcardNote', label: 'Notes', type: 'text', placeholder: 'Additional info', value: '', help: 'Free-text notes (keep short for QR scanning)' }
     ], encode: (values) => {
+        const name = (values.vcardName || '').trim();
+        const email = (values.vcardEmail || '').trim();
+        const phone = (values.vcardPhone || '').trim();
+        if (!name && !email && !phone) return '';
         const lines = ['BEGIN:VCARD', 'VERSION:3.0'];
-        lines.push(`FN:${values.vcardName || 'John Doe'}`);
+        if (name) lines.push(`FN:${name}`);
         if (values.vcardOrg) lines.push(`ORG:${values.vcardOrg}`);
         if (values.vcardTitle) lines.push(`TITLE:${values.vcardTitle}`);
-        lines.push(`EMAIL:${values.vcardEmail || 'john@example.com'}`);
-        lines.push(`TEL:${values.vcardPhone || '+14155552671'}`);
+        if (email) lines.push(`EMAIL:${email}`);
+        if (phone) lines.push(`TEL:${phone}`);
         if (values.vcardUrl) lines.push(`URL:${values.vcardUrl}`);
         if (values.vcardAddress) lines.push(`ADR:;;${values.vcardAddress};;;;`);
         if (values.vcardNote) lines.push(`NOTE:${values.vcardNote}`);
@@ -45,7 +51,8 @@ export const qrTypeConfig = {
             { id: 'mapsAddress', label: 'Address or Place', type: 'text', placeholder: 'Enter address or paste Google Maps URL', value: 'Times Square, New York', help: 'Paste a Google Maps URL or enter an address' }
         ],
         encode: (values) => {
-            const addr = values.mapsAddress || 'Times Square, New York';
+            const addr = (values.mapsAddress || '').trim();
+            if (!addr) return '';
             if (addr.startsWith('http')) return addr;
             return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`;
         }
@@ -60,13 +67,15 @@ export const qrTypeConfig = {
             { id: 'calUrl', label: 'More Info URL', type: 'text', placeholder: 'https://example.com', value: '' }
         ],
         encode: (values) => {
+            const title = (values.calTitle || '').trim();
+            if (!title) return '';
             const fmt = (dt) => {
                 if (!dt) return '';
                 // Floating local time (RFC 5545): no trailing 'Z' so local wall-clock time is preserved across timezones
                 return dt.replace(/[-:]/g, '') + '00';
             };
             const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//QRtist//EN', 'BEGIN:VEVENT'];
-            lines.push(`SUMMARY:${values.calTitle || 'Event'}`);
+            lines.push(`SUMMARY:${title}`);
             if (values.calStart) lines.push(`DTSTART:${fmt(values.calStart)}`);
             if (values.calEnd) lines.push(`DTEND:${fmt(values.calEnd)}`);
             if (values.calLocation) lines.push(`LOCATION:${values.calLocation}`);
@@ -82,7 +91,8 @@ export const qrTypeConfig = {
             { id: 'smsBody', label: 'Message (optional)', type: 'text', placeholder: 'Hello!', value: '' }
         ],
         encode: (values) => {
-            const num = values.smsNumber || '+14155552671';
+            const num = (values.smsNumber || '').trim();
+            if (!num) return '';
             const body = values.smsBody;
             return body ? `smsto:${num}?body=${encodeURIComponent(body)}` : `smsto:${num}`;
         }

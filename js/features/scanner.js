@@ -15,6 +15,7 @@ export function initScanner(deps) {
     const scanOpenBtn = document.getElementById('scanOpenBtn');
     const scanCopyBtn = document.getElementById('scanCopyBtn');
     const scanGenerateBtn = document.getElementById('scanGenerateBtn');
+    const scanRetryBtn = document.getElementById('scanRetryBtn');
     const qrTypeSelect = document.getElementById('qrType');
     const qrTypeSection = document.getElementById('qrTypeSection');
     const batchModeBtn = document.getElementById('batchModeBtn');
@@ -87,6 +88,9 @@ export function initScanner(deps) {
         const content = detectContentType(decodedText);
         scanResultType.textContent = content.type;
         scanResultContent.textContent = decodedText;
+        scanCopyBtn.classList.remove('hidden');
+        scanGenerateBtn.classList.remove('hidden');
+        if (scanRetryBtn) scanRetryBtn.classList.add('hidden');
         scanResult.classList.remove('hidden');
         scanResult.classList.remove('result-hidden');
         scanResult.classList.add('result-visible');
@@ -101,6 +105,22 @@ export function initScanner(deps) {
         } else {
             scanOpenBtn.classList.add('hidden');
         }
+    }
+
+    function showScanError(title, message) {
+        scanResultType.textContent = title;
+        scanResultContent.textContent = message;
+        scanOpenBtn.classList.add('hidden');
+        scanCopyBtn.classList.add('hidden');
+        scanGenerateBtn.classList.add('hidden');
+        if (scanRetryBtn) scanRetryBtn.classList.remove('hidden');
+        scanResult.classList.remove('hidden');
+        scanResult.classList.remove('result-hidden');
+        scanResult.classList.add('result-visible');
+    }
+
+    if (scanRetryBtn) {
+        scanRetryBtn.addEventListener('click', () => scanFileInput.click());
     }
 
     scanCopyBtn.addEventListener('click', () => {
@@ -213,27 +233,14 @@ export function initScanner(deps) {
                         showScanPreview(img, code.location);
                     } else {
                         showScanPreview(img, null);
-                        scanResultType.textContent = 'Not Found';
-                        scanResultContent.textContent = 'No QR code detected in this image.';
-                        scanResult.classList.remove('hidden');
-                        scanResult.classList.remove('result-hidden');
-                        scanResult.classList.add('result-visible');
+                        showScanError('Not Found', 'No QR code detected in this image.');
                     }
                 } catch (e) {
-                    scanResultType.textContent = 'Error';
-                    scanResultContent.textContent = 'Could not decode image. Try a different file.';
-                    scanResult.classList.remove('hidden');
-                    scanResult.classList.remove('result-hidden');
-                    scanResult.classList.add('result-visible');
+                    showScanError('Error', 'Could not decode image. Try a different file.');
                 }
             };
             img.onerror = () => {
-                scanResultType.textContent = 'Error';
-                scanResultContent.textContent = 'Could not load image file. Please try PNG, JPG, WebP, or SVG.';
-                scanOpenBtn.classList.add('hidden');
-                scanResult.classList.remove('hidden');
-                scanResult.classList.remove('result-hidden');
-                scanResult.classList.add('result-visible');
+                showScanError('Error', 'Could not load image file. Please try PNG, JPG, WebP, or SVG.');
             };
             img.src = e.target.result;
         };

@@ -15,12 +15,29 @@ function setActive(btn, active) {
     }
 }
 
+const MORE_TYPE_LABELS = {
+    email: 'Email',
+    phone: 'Phone',
+    maps: 'Maps',
+    calendar: 'Event',
+    sms: 'SMS',
+    crypto: 'Crypto',
+    social: 'Social'
+};
+
 export function updateTypeChipSelection(activeType) {
-    document.querySelectorAll('#qrTypeChips .type-chip').forEach(btn => {
+    document.querySelectorAll('#qrTypeChips .type-chip[data-type]').forEach(btn => {
         const active = btn.getAttribute('data-type') === activeType;
         btn.classList.toggle('selected', active);
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
+    const moreBtn = document.getElementById('moreTypesBtn');
+    const moreLabel = document.getElementById('moreTypesLabel');
+    if (moreBtn && moreLabel) {
+        const isMore = Boolean(MORE_TYPE_LABELS[activeType]);
+        moreBtn.classList.toggle('selected', isMore);
+        moreLabel.textContent = isMore ? MORE_TYPE_LABELS[activeType] : 'More';
+    }
 }
 
 export function updateQrShapeSelection() {

@@ -56,7 +56,7 @@ export function applyConfig(cfg, deps) {
     const gradColor2Row = document.getElementById('gradColor2Row');
     if (gradColor2Input) gradColor2Input.value = st.gradientColor2;
     if (gradColor2Text) gradColor2Text.value = st.gradientColor2;
-    if (gradientToggleBtn) { gradientToggleBtn.setAttribute('aria-pressed', st.useGradient); gradientToggleBtn.classList.toggle('active', st.useGradient); }
+    if (gradientToggleBtn) { gradientToggleBtn.setAttribute('aria-checked', String(st.useGradient)); gradientToggleBtn.classList.toggle('active', st.useGradient); }
     if (gradColor2Row) gradColor2Row.classList.toggle('hidden', !st.useGradient);
     st.currentQRSize = cfg.size || 300;
     qrSize.value = st.currentQRSize;

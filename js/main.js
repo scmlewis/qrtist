@@ -103,6 +103,21 @@ function checkContrast() {
 
 function checkScannability() {
     if (st.currentLogoPreset !== 'none') {
+        const pct = parseInt(logoSize.value) || 20;
+        const margin = parseInt(logoMargin.value) || 0;
+        const isSafe = pct <= 25 && margin >= 4;
+        const span = scannabilityInfo.querySelector('span') || scannabilityInfo;
+        if (isSafe) {
+            scannabilityInfo.style.color = 'var(--md-tertiary)';
+            scannabilityInfo.style.background = 'color-mix(in srgb, var(--md-tertiary) 12%, var(--md-surface-container))';
+            scannabilityInfo.style.borderColor = 'color-mix(in srgb, var(--md-tertiary) 40%, var(--md-outline-variant))';
+            scannabilityInfo.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Logo size &amp; margin within safe limits</span>';
+        } else {
+            scannabilityInfo.style.color = 'var(--md-error)';
+            scannabilityInfo.style.background = 'color-mix(in srgb, var(--md-error) 12%, var(--md-surface-container))';
+            scannabilityInfo.style.borderColor = 'color-mix(in srgb, var(--md-error) 40%, var(--md-outline-variant))';
+            scannabilityInfo.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>Large logo or tight margin — test scanning</span>';
+        }
         scannabilityInfo.classList.remove('hidden');
     } else {
         scannabilityInfo.classList.add('hidden');
@@ -110,7 +125,10 @@ function checkScannability() {
 }
 
 function handleLogoUpload(file) {
-    if (!file.type.startsWith('image/')) return;
+    if (!file.type.startsWith('image/')) {
+        showToast('Please select an image file (PNG, JPG, SVG, or WebP)', 'warn');
+        return;
+    }
 
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -249,12 +267,31 @@ function drawFrame(ctx, size, frame, frameColor, frameText, textBarHeight, isCir
     }
 }
 
+function setExportButtonsEnabled(enabled) {
+    const copyBtn = document.getElementById('copyPngBtn');
+    [downloadPng, downloadSvg, copyBtn].forEach((btn) => {
+        if (btn) btn.disabled = !enabled;
+    });
+}
+
 function setPreviewStatus(text, isReady) {
     const el = document.getElementById('previewStatus');
     if (!el) return;
     const dotColor = isReady ? 'var(--md-tertiary)' : 'var(--md-outline)';
-    const dotGlow = isReady ? 'box-shadow: 0 0 8px color-mix(in srgb, var(--md-tertiary) 60%, transparent);' : '';
-    el.innerHTML = `<span class="w-2 h-2 rounded-full inline-block" style="background: ${dotColor}; ${dotGlow}"></span> ${text}`;
+    el.innerHTML = `<span class="w-2 h-2 rounded-full inline-block" style="background: ${dotColor};"></span> ${text}`;
+}
+
+function persistLocalState() {
+    try {
+        const cfg = getConfig();
+        if (cfg.logoDataUrl && cfg.logoDataUrl.length > 4000) {
+            cfg.logoDataUrl = null;
+            cfg.logoPreset = 'none';
+        }
+        localStorage.setItem('qrtist_v1_state', JSON.stringify(cfg));
+    } catch (_) {
+        // Ignore storage quota / privacy mode errors
+    }
 }
 
 function updateQRCode() {
@@ -267,21 +304,26 @@ function updateQRCode() {
 
     if (!data) {
         st.qrCode = null;
+        setExportButtonsEnabled(false);
         qrCodeContainer.innerHTML = '<div class="flex items-center justify-center text-center text-xs px-4 py-12" style="color: var(--md-on-surface-variant); min-width: 180px;">Enter details on the left to generate your QR code.</div>';
         setPreviewStatus('Waiting for data', false);
         contrastWarning.classList.add('hidden');
         scannabilityInfo.classList.add('hidden');
+        persistLocalState();
         return;
     }
 
     if (data.length > 2953) {
+        setExportButtonsEnabled(false);
         contrastWarning.classList.remove('hidden');
         if (contrastWarningText) contrastWarningText.textContent = 'Data too long — QR may not scan. Max ~2953 chars.';
         setPreviewStatus('Data too long', false);
         return;
     }
 
+    setExportButtonsEnabled(true);
     setPreviewStatus('Ready', true);
+    persistLocalState();
 
     const fgColor = fgColorInput.value;
     const bgColor = bgColorInput.value;
@@ -546,11 +588,15 @@ function getSvgDownloadOptions() {
 }
 
 downloadPng.addEventListener('click', () => {
-    if (st.qrCode) st.qrCode.download({ name: generateQRFilename(), extension: 'png' });
+    if (!st.qrCode) return;
+    st.qrCode.download({ name: generateQRFilename(), extension: 'png' });
+    showToast('PNG downloaded', 'success');
 });
 
 downloadSvg.addEventListener('click', () => {
-    if (st.qrCode) st.qrCode.download(Object.assign({ name: generateQRFilename(), extension: 'svg' }, getSvgDownloadOptions()));
+    if (!st.qrCode) return;
+    st.qrCode.download(Object.assign({ name: generateQRFilename(), extension: 'svg' }, getSvgDownloadOptions()));
+    showToast('SVG downloaded', 'success');
 });
 
 const copyPngBtn = document.getElementById('copyPngBtn');
@@ -579,6 +625,46 @@ if (copyPngBtn) {
     });
 }
 
+function bindPopover(triggerId, menuId) {
+    const btn = document.getElementById(triggerId);
+    const menu = document.getElementById(menuId);
+    if (!btn || !menu) return { close: () => {} };
+    const close = (restoreFocus) => {
+        menu.classList.add('hidden');
+        btn.setAttribute('aria-expanded', 'false');
+        document.removeEventListener('click', onDocClick);
+        document.removeEventListener('keydown', onKey);
+        if (restoreFocus) btn.focus();
+    };
+    const onDocClick = (ev) => {
+        if (!menu.contains(ev.target) && !btn.contains(ev.target)) close(false);
+    };
+    const onKey = (ev) => {
+        if (ev.key === 'Escape') {
+            ev.preventDefault();
+            close(true);
+        }
+    };
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = !menu.classList.contains('hidden');
+        if (isOpen) {
+            close(false);
+        } else {
+            menu.classList.remove('hidden');
+            btn.setAttribute('aria-expanded', 'true');
+            setTimeout(() => {
+                document.addEventListener('click', onDocClick);
+                document.addEventListener('keydown', onKey);
+            }, 0);
+        }
+    });
+    return { close };
+}
+
+const moreTypesPopover = bindPopover('moreTypesBtn', 'moreTypesMenu');
+const previewMorePopover = bindPopover('previewMoreBtn', 'previewMoreMenu');
+
 qrType.addEventListener('change', () => {
     updateTypeChipSelection(qrType.value);
     renderInputFields(deps);
@@ -589,9 +675,10 @@ qrType.addEventListener('change', () => {
 const qrTypeChips = document.getElementById('qrTypeChips');
 if (qrTypeChips) {
     qrTypeChips.addEventListener('click', (e) => {
-        const chip = e.target.closest('.type-chip');
+        const chip = e.target.closest('.type-chip[data-type]');
         if (!chip) return;
         const nextType = chip.getAttribute('data-type');
+        moreTypesPopover.close(false);
         if (!nextType || qrType.value === nextType) return;
         qrType.value = nextType;
         updateTypeChipSelection(nextType);
@@ -599,6 +686,15 @@ if (qrTypeChips) {
         updateQRCode();
         captureState();
     });
+}
+
+function normalizeHex(raw) {
+    let val = String(raw || '').trim();
+    if (!val.startsWith('#')) val = '#' + val;
+    if (/^#[0-9A-F]{3}$/i.test(val)) {
+        val = '#' + val[1] + val[1] + val[2] + val[2] + val[3] + val[3];
+    }
+    return /^#[0-9A-F]{6}$/i.test(val) ? val.toLowerCase() : null;
 }
 
 qrSize.addEventListener('input', (e) => {
@@ -617,10 +713,15 @@ fgColorInput.addEventListener('input', (e) => {
 });
 
 fgColorText.addEventListener('change', (e) => {
-    if (/^#[0-9A-F]{6}$/i.test(e.target.value)) {
-        fgColorInput.value = e.target.value;
+    const hex = normalizeHex(e.target.value);
+    if (hex) {
+        fgColorInput.value = hex;
+        fgColorText.value = hex;
         updateQRCode();
         captureState();
+    } else {
+        fgColorText.value = fgColorInput.value;
+        showToast('Enter a valid hex color (e.g. #1a56db)', 'warn');
     }
 });
 
@@ -631,10 +732,15 @@ bgColorInput.addEventListener('input', (e) => {
 });
 
 bgColorText.addEventListener('change', (e) => {
-    if (/^#[0-9A-F]{6}$/i.test(e.target.value)) {
-        bgColorInput.value = e.target.value;
+    const hex = normalizeHex(e.target.value);
+    if (hex) {
+        bgColorInput.value = hex;
+        bgColorText.value = hex;
         updateQRCode();
         captureState();
+    } else {
+        bgColorText.value = bgColorInput.value;
+        showToast('Enter a valid hex color (e.g. #ffffff)', 'warn');
     }
 });
 
@@ -684,7 +790,7 @@ const gradColor2Row = document.getElementById('gradColor2Row');
 if (gradientToggleBtn) {
     gradientToggleBtn.addEventListener('click', () => {
         st.useGradient = !st.useGradient;
-        gradientToggleBtn.setAttribute('aria-pressed', st.useGradient);
+        gradientToggleBtn.setAttribute('aria-checked', String(st.useGradient));
         gradientToggleBtn.classList.toggle('active', st.useGradient);
         if (gradColor2Row) gradColor2Row.classList.toggle('hidden', !st.useGradient);
         _debouncedUpdateQRCode();
@@ -836,24 +942,55 @@ document.getElementById('importConfigInput').addEventListener('change', (e) => {
                 updateQRCode();
             }
             captureState();
-        } catch (e) {
-            showToast('Import failed: ' + e.message, 'error');
+            showToast('Configuration imported', 'success');
+        } catch (err) {
+            showToast('Could not import file — please choose a valid QRtist JSON config', 'error');
         }
     };
     reader.readAsText(e.target.files[0]);
 });
 
-document.getElementById('copyShareLink').addEventListener('click', () => copyShareLink());
-document.getElementById('exportConfig').addEventListener('click', exportConfig);
-document.getElementById('importConfig').addEventListener('click', importConfig);
+document.getElementById('copyShareLink').addEventListener('click', () => {
+    previewMorePopover.close(false);
+    copyShareLink();
+});
+document.getElementById('exportConfig').addEventListener('click', () => {
+    previewMorePopover.close(false);
+    exportConfig();
+    showToast('Configuration exported', 'success');
+});
+document.getElementById('importConfig').addEventListener('click', () => {
+    previewMorePopover.close(false);
+    importConfig();
+});
 
 if (window.location.hash) {
     const hash = window.location.hash.substring(1);
     const cfg = decodeConfigHash(hash);
-    if (cfg) applyConfig(cfg, deps);
+    if (cfg) {
+        applyConfig(cfg, deps);
+    } else {
+        renderInputFields(deps);
+        updateQRCode();
+    }
 } else {
-    renderInputFields(deps);
-    updateQRCode();
+    let restored = false;
+    try {
+        const saved = localStorage.getItem('qrtist_v1_state');
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && typeof parsed === 'object') {
+                applyConfig(parsed, deps);
+                restored = true;
+            }
+        }
+    } catch (_) {
+        // Ignore corrupted local state
+    }
+    if (!restored) {
+        renderInputFields(deps);
+        updateQRCode();
+    }
 }
 renderTemplates({ onApply: (t) => applyTemplate(t) });
 
@@ -865,6 +1002,7 @@ initBatch();
 
 // ── Reset Design ─────────────────────────────────────────────────────
 function doReset() {
+    previewMorePopover.close(false);
     qrType.value = 'url';
     updateTypeChipSelection('url');
     renderInputFields(deps);
@@ -880,7 +1018,7 @@ function doReset() {
     st.gradientColor2 = '#3b82f6';
     if (gradColor2Input) gradColor2Input.value = st.gradientColor2;
     if (gradColor2Text) gradColor2Text.value = st.gradientColor2;
-    if (gradientToggleBtn) { gradientToggleBtn.setAttribute('aria-pressed', false); gradientToggleBtn.classList.remove('active'); }
+    if (gradientToggleBtn) { gradientToggleBtn.setAttribute('aria-checked', 'false'); gradientToggleBtn.classList.remove('active'); }
     if (gradColor2Row) gradColor2Row.classList.add('hidden');
     st.currentQRSize = 300;
     qrSize.value = 300;
@@ -917,21 +1055,11 @@ function doReset() {
     updateLogoSelection();
     updateQRCode();
     captureState();
-    showToast('Design reset to defaults', 'info');
+    showToast('Design reset to defaults', 'info', 5000, { label: 'Undo', onClick: () => undo() });
 }
 (function initResetDesign() {
     const btn = document.getElementById('resetDesign');
     if (btn) btn.addEventListener('click', doReset);
-})();
-
-// ── Mobile "Preview my QR" CTA ─────────────────────────────────────────
-(function initMobileNextBtn() {
-    const btn = document.getElementById('mobileNextBtn');
-    if (!btn) return;
-    btn.addEventListener('click', () => {
-        const previewTab = document.querySelector('.mobile-tab-btn[data-tab="1"]');
-        if (previewTab) previewTab.click();
-    });
 })();
 
 // ── Keyboard Shortcuts (Undo/Redo) ───────────────────────────────────

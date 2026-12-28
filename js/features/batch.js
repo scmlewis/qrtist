@@ -81,16 +81,46 @@ export function initBatch() {
 
     let batchItems = [];
 
-    function openOverlay() { overlay.classList.remove('hidden'); }
-    function closeOverlay() { overlay.classList.add('hidden'); }
+    function getFocusable() {
+        return Array.from(overlay.querySelectorAll('button:not([disabled]):not(.hidden), textarea, input:not(.hidden), [tabindex="0"]'))
+            .filter(el => el.offsetParent !== null);
+    }
+
+    function openOverlay() {
+        overlay.classList.remove('hidden');
+        setTimeout(() => {
+            const first = pasteInput && !pastePanel.classList.contains('hidden') ? pasteInput : closeBtn;
+            if (first) first.focus();
+        }, 0);
+    }
+    function closeOverlay() {
+        overlay.classList.add('hidden');
+        if (batchBtn) batchBtn.focus();
+    }
 
     batchBtn.addEventListener('click', openOverlay);
     closeBtn.addEventListener('click', closeOverlay);
     backBtn.addEventListener('click', closeOverlay);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !overlay.classList.contains('hidden')) {
+        if (overlay.classList.contains('hidden')) return;
+        if (e.key === 'Escape') {
+            e.preventDefault();
             closeOverlay();
+            return;
+        }
+        if (e.key === 'Tab') {
+            const focusables = getFocusable();
+            if (!focusables.length) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
         }
     });
 
@@ -211,7 +241,11 @@ export function initBatch() {
     }
 
     downloadZip.addEventListener('click', async () => {
-        if (!batchItems.length || typeof JSZip === 'undefined') return;
+        if (!batchItems.length) return;
+        if (typeof JSZip === 'undefined') {
+            showToast('ZIP export is unavailable offline — use SVG Sheet instead', 'warn');
+            return;
+        }
         const zip = new JSZip();
         const size = parseInt(qrSize.value) || 300;
 

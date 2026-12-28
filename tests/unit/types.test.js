@@ -47,4 +47,17 @@ describe('input/types encoders', () => {
         expect(qrTypeConfig.social.encode({ socialPlatform: 'github', socialUsername: 'a/b c' }))
             .toBe('https://github.com/a%2Fb%20c');
     });
+
+    it('returns empty string when required inputs are cleared instead of dummy fallbacks', async () => {
+        const { qrTypeConfig } = await import('../../js/input/types.js');
+        expect(qrTypeConfig.url.fields[0].type).toBe('url');
+        expect(qrTypeConfig.url.encode({ urlInput: '' })).toBe('');
+        expect(qrTypeConfig.text.encode({ textInput: '   ' })).toBe('');
+        expect(qrTypeConfig.email.encode({ emailInput: '' })).toBe('');
+        expect(qrTypeConfig.phone.encode({ phoneInput: '' })).toBe('');
+        expect(qrTypeConfig.wifi.encode({ wifiSsid: '' })).toBe('');
+        expect(qrTypeConfig.maps.encode({ mapsAddress: '' })).toBe('');
+        expect(qrTypeConfig.calendar.encode({ calTitle: '' })).toBe('');
+        expect(qrTypeConfig.sms.encode({ smsNumber: '' })).toBe('');
+    });
 });

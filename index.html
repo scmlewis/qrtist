@@ -132,12 +132,10 @@
                         <circle cx="20.5" cy="20.5" r="1.6" fill="#003061"/>
                     </svg>
                 </div>
-                <div class="flex-1">
-                    <h1 class="header-title text-2xl md:text-3xl font-bold tracking-tight leading-tight">QRtist</h1>
-                    <p class="header-subtitle text-sm md:text-base text-gray-300 mt-1.5 font-medium tracking-wide">
-                        Create beautiful, stylish QR codes</p>
+                <div class="flex-1 min-w-0">
+                    <h1 class="header-title text-xl md:text-2xl font-bold tracking-tight leading-tight">QRtist</h1>
                 </div>
-                <div class="flex items-center gap-1.5" style="position:relative;z-index:45;flex-shrink:0">
+                <div class="flex items-center gap-1.5" style="position:relative;z-index:60;flex-shrink:0">
                     <button id="undoBtn" class="header-action-btn" aria-label="Undo (Ctrl+Z)" title="Undo" disabled>
                         <i data-lucide="undo-2" class="w-5 h-5"></i>
                     </button>
@@ -148,7 +146,7 @@
                         <button id="headerMenuBtn" class="header-action-btn" aria-label="Menu" aria-expanded="false" aria-haspopup="true">
                             <i data-lucide="menu" class="w-5 h-5"></i>
                         </button>
-                        <div id="headerMenu" class="menu-hidden absolute right-0 top-full mt-2 w-72 rounded-xl shadow-xl z-50 p-4" style="background: var(--md-surface-container-high); border: 1px solid var(--md-outline-variant);">
+                        <div id="headerMenu" class="menu-hidden absolute right-0 top-full mt-2 w-72 rounded-xl z-[70] p-4" style="background: #262c39; border: 1px solid var(--md-outline-variant);">
                             <!-- Help / Getting Started -->
                             <div class="mb-4 pb-4" style="border-bottom: 1px solid var(--md-outline-variant);">
                                 <h3 class="text-xs font-semibold uppercase tracking-wider mb-3" style="color: var(--md-on-surface-variant);">Getting Started</h3>
@@ -231,12 +229,12 @@
                     </div>
                     <div id="scanPanel" class="panel-hidden hidden flex flex-col gap-4">
                         <div id="scanUploadPanel">
-                            <div id="scanDropZone" class="border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors" style="border-color: var(--md-outline-variant);">
+                            <button type="button" id="scanDropZone" class="w-full border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors" style="border-color: var(--md-outline-variant); background: transparent;">
                                 <i data-lucide="scan-qr-code" class="w-7 h-7 mx-auto mb-2" style="color: var(--md-primary);"></i>
-                                <p class="text-sm font-medium" style="color: var(--md-on-surface);">Drop QR image here or click to browse</p>
-                                <p class="text-xs mt-1" style="color: var(--md-outline);">PNG, JPG, WebP, SVG</p>
-                                <input type="file" id="scanFileInput" accept=".png,.jpg,.jpeg,.webp,.svg" class="hidden">
-                            </div>
+                                <span class="block text-sm font-medium" style="color: var(--md-on-surface);">Drop QR image here or click to browse</span>
+                                <span class="block text-xs mt-1" style="color: var(--md-on-surface-variant);">PNG, JPG, WebP, SVG</span>
+                            </button>
+                            <input type="file" id="scanFileInput" aria-label="Upload QR code image to scan" accept=".png,.jpg,.jpeg,.webp,.svg" class="hidden">
                         </div>
                         <div id="scanResult" class="hidden rounded-xl p-4" style="background: var(--md-surface-container-highest); border: 1px solid var(--md-outline-variant);">
                             <div class="flex items-center gap-2 mb-2">
@@ -244,27 +242,34 @@
                                 <span id="scanResultType" class="text-xs font-semibold uppercase tracking-wide" style="color: var(--md-tertiary);">Detected</span>
                             </div>
                             <p id="scanResultContent" class="text-sm mb-3 break-all" style="color: var(--md-on-surface);"></p>
-                            <div class="flex flex-wrap gap-2">
+                            <div id="scanResultActions" class="flex flex-wrap gap-2">
                                 <button id="scanOpenBtn" class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg" style="background: var(--md-primary); color: var(--md-on-primary);">Open</button>
                                 <button id="scanCopyBtn" class="px-3 py-1.5 text-xs font-semibold rounded-lg" style="background: var(--md-secondary-container); color: var(--md-on-secondary-container);">Copy</button>
                                 <button id="scanGenerateBtn" class="px-3 py-1.5 text-xs font-semibold rounded-lg" style="background: var(--md-tertiary-container); color: var(--md-on-tertiary-container);">Generate QR</button>
+                                <button id="scanRetryBtn" class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg" style="background: var(--md-primary); color: var(--md-on-primary);">Try another image</button>
                             </div>
                         </div>
                     </div>
                     <div id="qrTypeSection">
-                        <label for="qrType" class="block text-xs font-medium mb-2 uppercase tracking-wide" style="color: var(--md-on-surface-variant);">Type</label>
-                        <div id="qrTypeChips" class="type-chip-grid" role="radiogroup" aria-label="QR code type">
+                        <span class="block text-xs font-medium mb-2 uppercase tracking-wide" style="color: var(--md-on-surface-variant);">Type</span>
+                        <div id="qrTypeChips" class="type-chip-row relative" role="group" aria-label="QR code type">
                             <button type="button" class="type-chip selected" data-type="url" aria-pressed="true"><i data-lucide="link" class="w-3.5 h-3.5"></i><span>URL</span></button>
                             <button type="button" class="type-chip" data-type="text" aria-pressed="false"><i data-lucide="type" class="w-3.5 h-3.5"></i><span>Text</span></button>
                             <button type="button" class="type-chip" data-type="wifi" aria-pressed="false"><i data-lucide="wifi" class="w-3.5 h-3.5"></i><span>WiFi</span></button>
                             <button type="button" class="type-chip" data-type="vcard" aria-pressed="false"><i data-lucide="contact" class="w-3.5 h-3.5"></i><span>vCard</span></button>
-                            <button type="button" class="type-chip" data-type="email" aria-pressed="false"><i data-lucide="mail" class="w-3.5 h-3.5"></i><span>Email</span></button>
-                            <button type="button" class="type-chip" data-type="phone" aria-pressed="false"><i data-lucide="phone" class="w-3.5 h-3.5"></i><span>Phone</span></button>
-                            <button type="button" class="type-chip" data-type="maps" aria-pressed="false"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span>Maps</span></button>
-                            <button type="button" class="type-chip" data-type="calendar" aria-pressed="false"><i data-lucide="calendar" class="w-3.5 h-3.5"></i><span>Event</span></button>
-                            <button type="button" class="type-chip" data-type="sms" aria-pressed="false"><i data-lucide="message-square" class="w-3.5 h-3.5"></i><span>SMS</span></button>
-                            <button type="button" class="type-chip" data-type="crypto" aria-pressed="false"><i data-lucide="coins" class="w-3.5 h-3.5"></i><span>Crypto</span></button>
-                            <button type="button" class="type-chip" data-type="social" aria-pressed="false"><i data-lucide="at-sign" class="w-3.5 h-3.5"></i><span>Social</span></button>
+                            <button type="button" id="moreTypesBtn" class="type-chip type-chip-more" aria-expanded="false" aria-haspopup="true">
+                                <span id="moreTypesLabel">More</span>
+                                <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <div id="moreTypesMenu" class="hidden absolute right-0 top-full mt-1.5 w-52 rounded-xl p-1.5 z-40 grid grid-cols-2 gap-1" style="background: #262c39; border: 1px solid var(--md-outline-variant);">
+                                <button type="button" class="type-chip" data-type="email" aria-pressed="false"><i data-lucide="mail" class="w-3.5 h-3.5"></i><span>Email</span></button>
+                                <button type="button" class="type-chip" data-type="phone" aria-pressed="false"><i data-lucide="phone" class="w-3.5 h-3.5"></i><span>Phone</span></button>
+                                <button type="button" class="type-chip" data-type="maps" aria-pressed="false"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i><span>Maps</span></button>
+                                <button type="button" class="type-chip" data-type="calendar" aria-pressed="false"><i data-lucide="calendar" class="w-3.5 h-3.5"></i><span>Event</span></button>
+                                <button type="button" class="type-chip" data-type="sms" aria-pressed="false"><i data-lucide="message-square" class="w-3.5 h-3.5"></i><span>SMS</span></button>
+                                <button type="button" class="type-chip" data-type="crypto" aria-pressed="false"><i data-lucide="coins" class="w-3.5 h-3.5"></i><span>Crypto</span></button>
+                                <button type="button" class="type-chip col-span-2" data-type="social" aria-pressed="false"><i data-lucide="at-sign" class="w-3.5 h-3.5"></i><span>Social Profile</span></button>
+                            </div>
                         </div>
                         <select id="qrType" aria-hidden="true" tabindex="-1" class="sr-only">
                             <option value="url">URL</option>
@@ -302,7 +307,7 @@
                         </div>
                         <div class="flex items-center gap-2 text-xs" style="color: var(--md-on-surface-variant);">
                             <span id="previewStatus" class="flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full inline-block" style="background: var(--md-tertiary); box-shadow: 0 0 8px color-mix(in srgb, var(--md-tertiary) 60%, transparent);"></span>
+                                <span class="w-2 h-2 rounded-full inline-block" style="background: var(--md-tertiary);"></span>
                                 Ready
                             </span>
                             <span class="font-mono qr-dimension opacity-75"><span id="qrSizeLabel">300</span>&times;<span id="qrSizeLabel2">300</span>px</span>
@@ -318,38 +323,44 @@
                     </div>
                     <div class="preview-stage-row w-full flex items-center justify-center gap-4">
                         <div id="qrCodeContainer" class="qr-stage rounded-xl p-3 flex items-center justify-center"></div>
-                        <div class="preview-export-stack flex-1 flex flex-col gap-2.5 w-full">
-                            <div class="grid grid-cols-3 gap-2">
-                                <button id="downloadPng" class="desktop-download-btn flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold rounded-xl transition-all" style="background: var(--md-primary); color: var(--md-on-primary);">
+                        <div class="preview-export-stack flex-1 flex flex-col gap-2 w-full">
+                            <div class="flex items-center gap-2">
+                                <button id="downloadPng" class="desktop-download-btn flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold rounded-xl transition-all" style="background: var(--md-primary); color: var(--md-on-primary);">
                                     <i data-lucide="download" class="w-4 h-4 flex-shrink-0"></i>
                                     <span>PNG</span>
                                 </button>
-                                <button id="downloadSvg" class="desktop-download-btn flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold rounded-xl transition-all" style="background: var(--md-tertiary-container); color: var(--md-on-tertiary-container);">
+                                <button id="downloadSvg" class="desktop-download-btn flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold rounded-xl transition-all" style="background: var(--md-tertiary-container); color: var(--md-on-tertiary-container);">
                                     <i data-lucide="file-down" class="w-4 h-4 flex-shrink-0"></i>
                                     <span>SVG</span>
                                 </button>
-                                <button id="copyPngBtn" class="desktop-download-btn flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold rounded-xl transition-all" style="background: var(--md-secondary-container); color: var(--md-on-secondary-container);" title="Copy QR image to clipboard">
+                                <button id="copyPngBtn" class="desktop-download-btn flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-bold rounded-xl transition-all" style="background: var(--md-secondary-container); color: var(--md-on-secondary-container);" title="Copy QR image to clipboard">
                                     <i data-lucide="copy" class="w-4 h-4 flex-shrink-0"></i>
                                     <span>Copy</span>
                                 </button>
-                            </div>
-                            <div class="preview-secondary-actions grid grid-cols-4 gap-1.5">
-                                <button id="copyShareLink" class="preview-util-btn" title="Copy shareable link">
-                                    <i data-lucide="link" class="w-3.5 h-3.5 flex-shrink-0"></i>
-                                    <span>Share</span>
-                                </button>
-                                <button id="exportConfig" class="preview-util-btn" title="Export JSON config">
-                                    <i data-lucide="cloud-upload" class="w-3.5 h-3.5 flex-shrink-0"></i>
-                                    <span>Export</span>
-                                </button>
-                                <button id="importConfig" class="preview-util-btn" title="Import JSON config">
-                                    <i data-lucide="cloud-download" class="w-3.5 h-3.5 flex-shrink-0"></i>
-                                    <span>Import</span>
-                                </button>
-                                <button id="resetDesign" class="preview-util-btn" title="Reset design to defaults">
-                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 flex-shrink-0"></i>
-                                    <span>Reset</span>
-                                </button>
+                                <div class="relative" id="previewMoreContainer">
+                                    <button type="button" id="previewMoreBtn" class="preview-more-btn" aria-label="More actions" aria-expanded="false" aria-haspopup="true" title="Share, Export, Import, Reset">
+                                        <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+                                    </button>
+                                    <div id="previewMoreMenu" class="hidden absolute right-0 bottom-full mb-2 w-48 rounded-xl p-1.5 z-50 space-y-0.5" style="background: #262c39; border: 1px solid var(--md-outline-variant);">
+                                        <button type="button" id="copyShareLink" class="preview-menu-item">
+                                            <i data-lucide="link" class="w-4 h-4 flex-shrink-0"></i>
+                                            <span>Copy Share Link</span>
+                                        </button>
+                                        <button type="button" id="exportConfig" class="preview-menu-item">
+                                            <i data-lucide="cloud-upload" class="w-4 h-4 flex-shrink-0"></i>
+                                            <span>Export JSON</span>
+                                        </button>
+                                        <button type="button" id="importConfig" class="preview-menu-item">
+                                            <i data-lucide="cloud-download" class="w-4 h-4 flex-shrink-0"></i>
+                                            <span>Import JSON</span>
+                                        </button>
+                                        <div class="h-px my-1" style="background: var(--md-outline-variant);"></div>
+                                        <button type="button" id="resetDesign" class="preview-menu-item">
+                                            <i data-lucide="rotate-ccw" class="w-4 h-4 flex-shrink-0"></i>
+                                            <span>Reset Design</span>
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -423,19 +434,19 @@
                                     <label for="fgColor" class="block text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">Dot Color</label>
                                     <div class="flex items-center gap-2">
                                         <input type="color" id="fgColor" value="#000000" class="w-10 h-9 border border-gray-600 rounded-lg flex-shrink-0">
-                                        <input type="text" id="fgColorText" value="#000000" class="flex-1 px-3 py-2 border border-gray-600 rounded-lg text-sm bg-gray-700 text-white font-mono" placeholder="#000000">
+                                        <input type="text" id="fgColorText" aria-label="Dot color hex code" value="#000000" class="flex-1 px-3 py-2 border border-gray-600 rounded-lg text-sm bg-gray-700 text-white font-mono" placeholder="#000000">
                                     </div>
                                 </div>
                                 <div>
                                     <label for="bgColor" class="block text-xs font-medium text-gray-400 mb-1.5 uppercase tracking-wide">Background</label>
                                     <div class="flex items-center gap-2">
                                         <input type="color" id="bgColor" value="#ffffff" class="w-10 h-9 border border-gray-600 rounded-lg flex-shrink-0">
-                                        <input type="text" id="bgColorText" value="#ffffff" class="flex-1 px-3 py-2 border border-gray-600 rounded-lg text-sm bg-gray-700 text-white font-mono" placeholder="#ffffff">
+                                        <input type="text" id="bgColorText" aria-label="Background color hex code" value="#ffffff" class="flex-1 px-3 py-2 border border-gray-600 rounded-lg text-sm bg-gray-700 text-white font-mono" placeholder="#ffffff">
                                     </div>
                                 </div>
                                 <div class="flex items-center justify-between">
-                                    <label class="text-xs font-medium text-gray-400 uppercase tracking-wide">Gradient Dots</label>
-                                    <button id="gradientToggle" role="switch" aria-pressed="false" class="grad-toggle" title="Enable gradient">
+                                    <span id="gradientToggleLabel" class="text-xs font-medium text-gray-400 uppercase tracking-wide">Gradient Dots</span>
+                                    <button type="button" id="gradientToggle" role="switch" aria-checked="false" aria-labelledby="gradientToggleLabel" class="grad-toggle" title="Enable gradient">
                                         <span class="grad-thumb"></span>
                                     </button>
                                 </div>
@@ -443,7 +454,7 @@
                                     <label for="gradColor2" class="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wide">Gradient End Color</label>
                                     <div class="flex items-center gap-2">
                                         <input type="color" id="gradColor2" value="#3b82f6" class="w-10 h-9 border border-gray-600 rounded-lg flex-shrink-0">
-                                        <input type="text" id="gradColor2Text" value="#3b82f6" class="flex-1 px-3 py-2 border border-gray-600 rounded-lg text-sm bg-gray-700 text-white font-mono" placeholder="#3b82f6">
+                                        <input type="text" id="gradColor2Text" aria-label="Gradient end color hex code" value="#3b82f6" class="flex-1 px-3 py-2 border border-gray-600 rounded-lg text-sm bg-gray-700 text-white font-mono" placeholder="#3b82f6">
                                     </div>
                                 </div>
                             </div>
@@ -588,73 +599,73 @@
                                     <input type="file" id="logoInput" accept="image/*" class="hidden">
                                 </div>
                                 <div id="logoGrid" class="grid grid-cols-5 gap-1.5">
-                                    <button data-logo="none" class="logo-btn selected flex items-center justify-center p-1 border-2 border-blue-500 bg-blue-50 dark:bg-gray-700 dark:border-blue-400 rounded-xl aspect-square transition">
+                                    <button type="button" data-logo="none" aria-label="No logo" title="No logo" class="logo-btn selected flex items-center justify-center p-1 border-2 border-blue-500 bg-blue-50 dark:bg-gray-700 dark:border-blue-400 rounded-xl aspect-square transition">
                                         <i data-lucide="circle-off" class="w-6 h-6 text-gray-400"></i>
                                     </button>
-                                    <button data-logo="globe" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
+                                    <button type="button" data-logo="globe" aria-label="Globe logo" title="Globe" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
                                         <i data-lucide="globe" class="w-6 h-6 text-gray-700 dark:text-gray-200"></i>
                                     </button>
-                                    <button data-logo="scan-brackets" class="logo-btn flex items-center justify-center p-1.5 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
+                                    <button type="button" data-logo="scan-brackets" aria-label="Scan brackets logo" title="Scan brackets" class="logo-btn flex items-center justify-center p-1.5 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
                                         <i data-lucide="scan" class="w-6 h-6 text-gray-800 dark:text-gray-100"></i>
                                     </button>
-                                    <button data-logo="scan-text" class="logo-btn flex items-center justify-center p-1.5 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
+                                    <button type="button" data-logo="scan-text" aria-label="SCAN ME badge logo" title="SCAN ME" class="logo-btn flex items-center justify-center p-1.5 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
                                         <span class="font-black text-[10px] leading-tight text-gray-800 dark:text-gray-100 text-center select-none">SCAN<br>ME</span>
                                     </button>
-                                    <button data-logo="facebook" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
+                                    <button type="button" data-logo="facebook" aria-label="Facebook logo" title="Facebook" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
                                         <svg class="w-6 h-6 text-gray-800 dark:text-gray-100" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.69.24 2.69.24v2.97h-1.52c-1.49 0-1.96.93-1.96 1.89v2.25h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z"/></svg>
                                     </button>
-                                    <button data-logo="instagram" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
+                                    <button type="button" data-logo="instagram" aria-label="Instagram logo" title="Instagram" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
                                         <svg class="w-6 h-6 text-gray-800 dark:text-gray-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
                                     </button>
-                                    <button data-logo="x-twitter" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
+                                    <button type="button" data-logo="x-twitter" aria-label="X (Twitter) logo" title="X (Twitter)" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
                                         <svg class="w-6 h-6 text-gray-800 dark:text-gray-100" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24h-6.66l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77z"/></svg>
                                     </button>
-                                    <button data-logo="youtube" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
+                                    <button type="button" data-logo="youtube" aria-label="YouTube logo" title="YouTube" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
                                         <svg class="w-6 h-6 text-gray-800 dark:text-gray-100" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.12-2.12C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.53A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.12 2.12c1.88.53 9.38.53 9.38.53s7.5 0 9.38-.53a3 3 0 0 0 2.12-2.12A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.55 15.57V8.43L15.82 12l-6.27 3.57z"/></svg>
                                     </button>
-                                    <button data-logo="whatsapp" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
+                                    <button type="button" data-logo="whatsapp" aria-label="WhatsApp logo" title="WhatsApp" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
                                         <svg class="w-6 h-6 text-gray-800 dark:text-gray-100" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.21-.24-.58-.49-.5-.67-.51l-.57-.01c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.06 2.87 1.21 3.07.15.2 2.1 3.2 5.1 4.49.71.31 1.27.49 1.7.62.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35zM12 2.05C6.84 2.05 2.68 6.2 2.68 11.37c0 1.6.42 3.16 1.23 4.54L2.05 22l6.25-1.64a9.27 9.27 0 0 0 3.7.75c5.16 0 9.32-4.15 9.32-9.32 0-2.49-1-4.82-2.83-6.64A9.22 9.22 0 0 0 12 2.05z"/></svg>
                                     </button>
-                                    <button data-logo="linkedin" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
+                                    <button type="button" data-logo="linkedin" aria-label="LinkedIn logo" title="LinkedIn" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
                                         <svg class="w-6 h-6 text-gray-800 dark:text-gray-100" viewBox="0 0 24 24" fill="currentColor"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.07 2.07 0 1 1 0-4.14 2.07 2.07 0 0 1 0 4.14zM7.12 20.45H3.55V9h3.57v11.45zM22.22 0H1.77C.8 0 0 .78 0 1.74v20.52C0 23.22.8 24 1.77 24h20.45c.98 0 1.78-.78 1.78-1.74V1.74C24 .78 23.2 0 22.22 0z"/></svg>
                                     </button>
-                                    <button data-logo="tiktok" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
+                                    <button type="button" data-logo="tiktok" aria-label="TikTok logo" title="TikTok" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
                                         <svg class="w-6 h-6 text-gray-800 dark:text-gray-100" viewBox="0 0 24 24" fill="currentColor"><path d="M12.53 2.98c.35 2.04 1.49 3.53 3.61 3.82v2.99c-1.23.09-2.34-.22-3.46-1.02v6.42c0 3.71-2.78 6.27-6.18 6.27-3.4 0-5.96-2.2-5.96-5.41 0-3.24 2.62-5.45 5.77-5.45.52 0 1 .08 1.46.21v3.07c-.46-.14-.94-.22-1.42-.22-1.56 0-2.62 1.05-2.62 2.48 0 1.46.99 2.49 2.62 2.49 1.62 0 2.7-1.05 2.7-2.82V2.98h3.48z"/></svg>
                                     </button>
-                                    <button data-logo="spotify" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
+                                    <button type="button" data-logo="spotify" aria-label="Spotify logo" title="Spotify" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
                                         <svg class="w-6 h-6 text-gray-800 dark:text-gray-100" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.59 14.43a.62.62 0 0 1-.86.21c-2.35-1.44-5.3-1.76-8.79-.96a.62.62 0 1 1-.28-1.21c3.81-.87 7.09-.5 9.72 1.11.3.18.39.57.21.85zm1.22-2.72a.78.78 0 0 1-1.07.26c-2.69-1.65-6.79-2.13-9.97-1.17a.78.78 0 1 1-.45-1.49c3.64-1.1 8.16-.56 11.24 1.34.37.23.49.71.25 1.06zm.11-2.85C14.81 8.98 9.3 8.8 6.18 9.74a.93.93 0 1 1-.54-1.78c3.6-1.09 9.71-.88 13.54 1.31a.93.93 0 0 1-.94 1.6z"/></svg>
                                     </button>
-                                    <button data-logo="discord" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
+                                    <button type="button" data-logo="discord" aria-label="Discord logo" title="Discord" class="logo-btn flex items-center justify-center p-2 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-gray-50 dark:bg-gray-800">
                                         <svg class="w-6 h-6 text-gray-800 dark:text-gray-100" viewBox="0 0 24 24" fill="currentColor"><path d="M20.32 4.57A19.8 19.8 0 0 0 15.4 3c-.2.36-.43.85-.59 1.23a18.27 18.27 0 0 0-5.48 0A12.6 12.6 0 0 0 8.74 3 19.74 19.74 0 0 0 3.79 4.6C.78 9.14-.13 13.56.35 17.9a19.94 19.94 0 0 0 6.05 3.06c.49-.67.92-1.38 1.29-2.13-.7-.27-1.38-.6-2.02-.99.17-.12.34-.25.5-.39a14.2 14.2 0 0 0 12.16 0c.16.14.33.27.5.39-.64.39-1.33.72-2.03.99.37.75.8 1.46 1.29 2.13a19.9 19.9 0 0 0 6.06-3.06c.55-4.94-.94-9.32-3.96-13.33zM8.52 15.36c-1.18 0-2.16-1.09-2.16-2.42 0-1.34.95-2.43 2.16-2.43 1.21 0 2.18 1.1 2.16 2.43 0 1.33-.95 2.42-2.16 2.42zm7.12 0c-1.18 0-2.16-1.09-2.16-2.42 0-1.34.95-2.43 2.16-2.43 1.21 0 2.18 1.1 2.16 2.43 0 1.33-.94 2.42-2.16 2.42z"/></svg>
                                     </button>
-                                    <button id="customLogoBtn" data-logo="custom" class="logo-btn hidden items-center justify-center p-1 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-white dark:bg-gray-800">
+                                    <button type="button" id="customLogoBtn" data-logo="custom" aria-label="Custom uploaded logo" title="Custom logo" class="logo-btn hidden items-center justify-center p-1 border border-gray-200 dark:border-gray-600 rounded-xl aspect-square hover:border-blue-400 transition bg-white dark:bg-gray-800">
                                         <img id="logoImg" src="" alt="Custom logo" class="w-full h-full object-contain rounded-xl">
                                     </button>
                                 </div>
                                 <div id="logoPreview" class="hidden mt-2 flex justify-end">
-                                    <button id="logoRemove" class="text-xs text-red-500 dark:text-red-400 hover:underline flex items-center gap-1">
+                                    <button type="button" id="logoRemove" class="text-xs text-red-500 dark:text-red-400 hover:underline flex items-center gap-1">
                                         <i data-lucide="x" class="w-3.5 h-3.5"></i>
                                         Remove logo
                                     </button>
                                 </div>
                                 <div id="logoControls" class="hidden mt-3 space-y-3 bg-gray-50 dark:bg-gray-700/50 rounded-xl p-3">
                                     <div>
-                                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-wide">Logo Color</label>
+                                        <label for="logoColor" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-wide">Logo Color</label>
                                         <div class="flex items-center gap-2">
                                             <input type="color" id="logoColor" value="#000000" class="w-10 h-9 border border-gray-200 dark:border-gray-600 rounded-lg flex-shrink-0">
-                                            <input type="text" id="logoColorText" value="#000000" class="flex-1 px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white font-mono">
+                                            <input type="text" id="logoColorText" aria-label="Logo color hex code" value="#000000" class="flex-1 px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white font-mono">
                                         </div>
                                     </div>
                                     <div>
                                         <div class="flex justify-between mb-1.5">
-                                            <label class="text-xs font-medium text-gray-500 dark:text-gray-400">Logo Size</label>
+                                            <label for="logoSize" class="text-xs font-medium text-gray-500 dark:text-gray-400">Logo Size</label>
                                             <span class="text-xs font-semibold text-blue-600 dark:text-blue-400"><span id="logoSizeValue">20</span>%</span>
                                         </div>
                                         <input type="range" id="logoSize" min="10" max="30" value="20" class="w-full">
                                     </div>
                                     <div>
                                         <div class="flex justify-between mb-1.5">
-                                            <label class="text-xs font-medium text-gray-500 dark:text-gray-400">Logo Margin</label>
+                                            <label for="logoMargin" class="text-xs font-medium text-gray-500 dark:text-gray-400">Logo Margin</label>
                                             <span class="text-xs font-semibold text-blue-600 dark:text-blue-400"><span id="logoMarginValue">10</span>px</span>
                                         </div>
                                         <input type="range" id="logoMargin" min="0" max="50" value="10" class="w-full">
@@ -675,38 +686,38 @@
                                 <i data-lucide="chevron-down" class="acc-chevron w-4 h-4 text-gray-400"></i>
                             </summary>
                             <div class="acc-body px-1 pt-3 pb-2 space-y-3">
-                                <div class="grid grid-cols-4 gap-1.5">
-                                    <button data-frame="none" class="frame-btn selected flex flex-col items-center gap-1 p-2 border-2 border-blue-500 bg-blue-50 dark:bg-blue-900/30 rounded-xl hover:border-blue-400 transition">
-                                        <svg width="32" height="32" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="14" stroke="currentColor" stroke-width="2" opacity="0.4" /><line x1="7" y1="7" x2="29" y2="29" stroke="currentColor" stroke-width="2" opacity="0.4" /></svg>
+                                <div class="grid grid-cols-5 gap-1.5">
+                                    <button type="button" data-frame="none" class="frame-btn selected flex flex-col items-center gap-1 p-2 border-2 border-blue-500 bg-blue-50 dark:bg-blue-900/30 rounded-xl hover:border-blue-400 transition">
+                                        <svg width="28" height="28" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="14" stroke="currentColor" stroke-width="2" opacity="0.4" /><line x1="7" y1="7" x2="29" y2="29" stroke="currentColor" stroke-width="2" opacity="0.4" /></svg>
                                         <span class="text-[10px] font-medium text-gray-600 dark:text-gray-300">None</span>
                                     </button>
-                                    <button data-frame="simple" class="frame-btn flex flex-col items-center gap-1 p-2 border border-gray-200 dark:border-gray-600 rounded-xl hover:border-blue-400 transition">
-                                        <svg width="32" height="32" viewBox="0 0 36 36" fill="none"><rect x="2" y="2" width="32" height="32" stroke="currentColor" stroke-width="2" /></svg>
+                                    <button type="button" data-frame="simple" class="frame-btn flex flex-col items-center gap-1 p-2 border border-gray-200 dark:border-gray-600 rounded-xl hover:border-blue-400 transition">
+                                        <svg width="28" height="28" viewBox="0 0 36 36" fill="none"><rect x="2" y="2" width="32" height="32" stroke="currentColor" stroke-width="2" /></svg>
                                         <span class="text-[10px] font-medium text-gray-600 dark:text-gray-300">Simple</span>
                                     </button>
-                                    <button data-frame="rounded-rect" class="frame-btn flex flex-col items-center gap-1 p-2 border border-gray-200 dark:border-gray-600 rounded-xl hover:border-blue-400 transition">
-                                        <svg width="32" height="32" viewBox="0 0 36 36" fill="none"><rect x="2" y="2" width="32" height="32" rx="7" stroke="currentColor" stroke-width="2" /></svg>
+                                    <button type="button" data-frame="rounded-rect" class="frame-btn flex flex-col items-center gap-1 p-2 border border-gray-200 dark:border-gray-600 rounded-xl hover:border-blue-400 transition">
+                                        <svg width="28" height="28" viewBox="0 0 36 36" fill="none"><rect x="2" y="2" width="32" height="32" rx="7" stroke="currentColor" stroke-width="2" /></svg>
                                         <span class="text-[10px] font-medium text-gray-600 dark:text-gray-300">Rounded</span>
                                     </button>
-                                    <button data-frame="thick-border" class="frame-btn flex flex-col items-center gap-1 p-2 border border-gray-200 dark:border-gray-600 rounded-xl hover:border-blue-400 transition">
-                                        <svg width="32" height="32" viewBox="0 0 36 36" fill="none"><rect x="2" y="2" width="32" height="32" stroke="currentColor" stroke-width="6" /></svg>
+                                    <button type="button" data-frame="thick-border" class="frame-btn flex flex-col items-center gap-1 p-2 border border-gray-200 dark:border-gray-600 rounded-xl hover:border-blue-400 transition">
+                                        <svg width="28" height="28" viewBox="0 0 36 36" fill="none"><rect x="2" y="2" width="32" height="32" stroke="currentColor" stroke-width="6" /></svg>
                                         <span class="text-[10px] font-medium text-gray-600 dark:text-gray-300">Thick</span>
                                     </button>
-                                    <button data-frame="double" class="frame-btn flex flex-col items-center gap-1 p-2 border border-gray-200 dark:border-gray-600 rounded-xl hover:border-blue-400 transition">
-                                        <svg width="32" height="32" viewBox="0 0 36 36" fill="none"><rect x="1" y="1" width="34" height="34" stroke="currentColor" stroke-width="1.5" /><rect x="5" y="5" width="26" height="26" stroke="currentColor" stroke-width="1.5" /></svg>
+                                    <button type="button" data-frame="double" class="frame-btn flex flex-col items-center gap-1 p-2 border border-gray-200 dark:border-gray-600 rounded-xl hover:border-blue-400 transition">
+                                        <svg width="28" height="28" viewBox="0 0 36 36" fill="none"><rect x="1" y="1" width="34" height="34" stroke="currentColor" stroke-width="1.5" /><rect x="5" y="5" width="26" height="26" stroke="currentColor" stroke-width="1.5" /></svg>
                                         <span class="text-[10px] font-medium text-gray-600 dark:text-gray-300">Double</span>
                                     </button>
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-wide">Frame Color</label>
+                                    <label for="frameColor" class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1.5 uppercase tracking-wide">Frame Color</label>
                                     <div class="flex items-center gap-2">
                                         <input type="color" id="frameColor" value="#000000" class="w-10 h-9 border border-gray-200 dark:border-gray-600 rounded-lg flex-shrink-0">
-                                        <input type="text" id="frameColorText" value="#000000" class="flex-1 px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white font-mono">
+                                        <input type="text" id="frameColorText" aria-label="Frame color hex code" value="#000000" class="flex-1 px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white font-mono">
                                     </div>
                                 </div>
                                 <div>
                                     <div class="flex justify-between items-center mb-1.5">
-                                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Label <span class="normal-case font-normal text-gray-400">(optional)</span></label>
+                                        <label for="frameText" class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide">Label <span class="normal-case font-normal text-gray-400">(optional)</span></label>
                                         <span class="text-xs text-gray-400 dark:text-gray-500"><span id="frameTextCount">0</span>/30</span>
                                     </div>
                                     <input type="text" id="frameText" maxlength="30" placeholder="SCAN ME" class="w-full px-3 py-2 border border-gray-200 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none">
@@ -752,11 +763,11 @@
                         <textarea id="batchPasteInput" rows="6" class="w-full px-3 py-2.5 rounded-xl text-sm resize-none" style="background: var(--md-surface-container-highest); border: 1px solid var(--md-outline-variant); color: var(--md-on-surface);" placeholder="One URL or text per line&#10;https://example.com&#10;https://google.com&#10;Hello World"></textarea>
                     </div>
                     <div id="batchCsvPanel" class="hidden">
-                        <div id="batchDropZone" class="border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors" style="border-color: var(--md-outline-variant);">
-                            <p class="text-sm" style="color: var(--md-on-surface-variant);">Drop CSV file here or click to browse</p>
-                            <p class="text-xs mt-1" style="color: var(--md-outline);">Columns: data, label (optional), color (optional)</p>
-                            <input type="file" id="batchCsvInput" accept=".csv" class="hidden">
-                        </div>
+                        <button type="button" id="batchDropZone" class="w-full border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors" style="border-color: var(--md-outline-variant); background: transparent;">
+                            <span class="block text-sm" style="color: var(--md-on-surface-variant);">Drop CSV file here or click to browse</span>
+                            <span class="block text-xs mt-1" style="color: var(--md-outline);">Columns: data, label (optional), color (optional)</span>
+                        </button>
+                        <input type="file" id="batchCsvInput" aria-label="Upload CSV file for batch generation" accept=".csv" class="hidden">
                     </div>
                     <div id="batchPreview" class="hidden mt-4">
                         <p class="text-xs font-semibold uppercase tracking-wide mb-2" style="color: var(--md-on-surface-variant);">Preview (<span id="batchCount">0</span> codes)</p>
