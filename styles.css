@@ -205,7 +205,9 @@ header {
 .panel-card {
     display: flex;
     flex-direction: column;
+    min-width: 0;
     min-height: 0;
+    max-width: 100%;
     height: auto;
     max-height: none;
     background: var(--md-surface-container-low);
@@ -1211,11 +1213,14 @@ button,
     }
     .mobile-expand-btn {
         display: inline-flex;
-        width: 44px;
-        height: 44px;
+        width: 36px;
+        height: 36px;
     }
     .type-chip-row {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .type-chip-more {
+        grid-column: span 2;
     }
     .type-chip,
     .desktop-download-btn,
@@ -1223,10 +1228,28 @@ button,
     #modeGenerate,
     #modeScan,
     #batchModeBtn {
-        min-height: 44px;
+        min-height: 40px;
     }
-    .preview-more-btn {
-        min-width: 44px;
+    .preview-export-stack {
+        min-width: 0;
+    }
+    .panel-preview:not(.mobile-preview-expanded) .preview-export-stack > div {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+    .panel-preview:not(.mobile-preview-expanded) .preview-more-btn {
+        width: 100%;
+        height: 40px;
+    }
+    .panel-preview:not(.mobile-preview-expanded) #previewMoreContainer {
+        width: 100%;
+    }
+    .panel-preview:not(.mobile-preview-expanded) #previewMoreMenu {
+        bottom: auto;
+        top: 100%;
+        margin-bottom: 0;
+        margin-top: 6px;
     }
     .panel-preview.mobile-preview-expanded .icon-expand {
         display: none;
