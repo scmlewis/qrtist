@@ -89,6 +89,7 @@
 html {
     scrollbar-width: thin;
     scrollbar-color: var(--md-outline-variant) transparent;
+    overflow-x: clip;
 }
 
 body {
@@ -98,6 +99,7 @@ body {
     min-height: 100vh;
     background: var(--md-surface);
     color: var(--md-on-surface);
+    overflow-x: clip;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════

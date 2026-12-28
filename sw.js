@@ -4,7 +4,7 @@
  * GitHub Pages optimized with automatic cache busting
  */
 
-const CACHE_VERSION = 'v25'; // Increment this to bust all caches
+const CACHE_VERSION = 'v26'; // Increment this to bust all caches
 const CACHE_NAME = 'qrtist-' + CACHE_VERSION;
 const RUNTIME_CACHE = 'qrtist-runtime-' + CACHE_VERSION;
 
@@ -150,7 +150,7 @@ self.addEventListener('fetch', (event) => {
             // immediately; fall back to cache only when offline. This prevents
             // stale CSS/JS from being served after a deploy.
             try {
-                const networkResponse = await fetch(event.request);
+                const networkResponse = await fetch(event.request, { cache: 'no-cache' });
                 if (networkResponse && networkResponse.status === 200) {
                     const cache = await caches.open(CACHE_NAME);
                     cache.put(event.request, networkResponse.clone()).catch(() => {
