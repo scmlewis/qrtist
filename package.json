@@ -7,7 +7,8 @@
     "start": "npx http-server . -p 8080 --cors",
     "dev": "npx http-server . -p 8080 --cors --gzip",
     "serve": "npx http-server . -p 8000 --cors",
-    "build": "echo \"No build step required - static files ready!\"",
+    "build": "tailwindcss -i ./src/tailwind.css -o ./tailwind.min.css --minify",
+    "watch:css": "tailwindcss -i ./src/tailwind.css -o ./tailwind.min.css --watch",
     "test": "vitest run"
   },
   "keywords": [
@@ -21,9 +22,8 @@
   "devDependencies": {
     "@playwright/test": "^1.62.1",
     "http-server": "^14.1.1",
+    "jsdom": "^20.0.3",
+    "tailwindcss": "^3.4.19",
     "vitest": "^3.2.7"
-  },
-  "dependencies": {
-    "jsdom": "^20.0.3"
   }
 }

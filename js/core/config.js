@@ -1,4 +1,5 @@
 import { st } from './state.js';
+import { sanitizeLogoDataUrl } from './sanitize.js';
 import { qrType, fgColorInput, fgColorText, bgColorInput, bgColorText, frameColorInput, frameColorTextInput, frameTextInput, qrSize, qrSizeValue, qrSizeLabel, qrSizeLabel2, logoSize, logoSizeValue, logoMargin, logoMarginValue, logoColorInput, logoColorText, logoControls, customLogoBtn, logoPreview, logoImg } from './dom.js';
 import { renderInputFields, getInputValues } from '../input/fields.js';
 import { updateShapeSelection, updateCornerSelection, updateFrameSelection, updateLogoSelection, updateQrShapeSelection, updateTypeChipSelection } from '../ui/controls.js';
@@ -85,7 +86,10 @@ export function applyConfig(cfg, deps) {
     }
     st.currentLogoPreset = cfg.logoPreset || 'none';
     st.logoColor = cfg.logoColor || '#000000';
-    st.logoDataUrl = cfg.logoDataUrl || null;
+    st.logoDataUrl = sanitizeLogoDataUrl(cfg.logoDataUrl);
+    if (st.currentLogoPreset === 'custom' && !st.logoDataUrl) {
+        st.currentLogoPreset = 'none';
+    }
     if (logoColorInput) logoColorInput.value = st.logoColor;
     if (logoColorText) logoColorText.value = st.logoColor;
     updateQrShapeSelection();

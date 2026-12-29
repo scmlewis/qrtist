@@ -1,6 +1,7 @@
 ﻿import { st } from './core/state.js';
 import { qrType, fgColorInput, fgColorText, bgColorInput, bgColorText, frameColorInput, frameColorTextInput, frameTextInput, qrSize, qrSizeValue, contrastWarning, contrastWarningText, scannabilityInfo, qrSizeLabel, qrSizeLabel2, qrCodeContainer, logoInput, logoPreview, logoImg, logoRemove, logoControls, customLogoBtn, logoSize, logoSizeValue, logoMargin, logoMarginValue, logoColorInput, logoColorText, frameBtns, downloadPng, downloadSvg } from './core/dom.js';
 import { getContrastRatio } from './core/color.js';
+import { sanitizeLogoDataUrl } from './core/sanitize.js';
 import { showToast } from './core/toast.js';
 import { encodeConfigHash, decodeConfigHash } from './core/hash.js';
 import { getConfig, applyConfig } from './core/config.js';
@@ -930,8 +931,9 @@ document.getElementById('importConfigInput').addEventListener('change', (e) => {
             const configObj = JSON.parse(event.target.result);
             applyConfig(configObj, deps);
             // Handle custom logo from import
-            if (configObj.logo) {
-                st.logoDataUrl = configObj.logo;
+            const safeLogo = sanitizeLogoDataUrl(configObj.logo);
+            if (safeLogo) {
+                st.logoDataUrl = safeLogo;
                 logoImg.src = st.logoDataUrl;
                 customLogoBtn.style.display = 'flex';
                 customLogoBtn.classList.remove('hidden');

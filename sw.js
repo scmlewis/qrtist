@@ -4,7 +4,7 @@
  * GitHub Pages optimized with automatic cache busting
  */
 
-const CACHE_VERSION = 'v26'; // Increment this to bust all caches
+const CACHE_VERSION = 'v27'; // Increment this to bust all caches
 const CACHE_NAME = 'qrtist-' + CACHE_VERSION;
 const RUNTIME_CACHE = 'qrtist-runtime-' + CACHE_VERSION;
 
@@ -37,8 +37,11 @@ const FILES_TO_CACHE = [
     './js/ui/animations.js',
     './js/features/scanner.js',
     './js/features/batch.js',
+    './tailwind.min.css',
     './styles.css',
     './qr-bundle.js',
+    './icons/icon-192.png',
+    './icons/icon-512.png',
     'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js',
     'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js'
 ];
@@ -47,7 +50,6 @@ const FILES_TO_CACHE = [
 // "opaque" responses (status 0). cache.add()/addAll() reject those, so they are
 // fetched in no-cors mode and the opaque response is stored directly.
 const CDN_ASSETS = [
-    'https://cdn.tailwindcss.com',
     'https://unpkg.com/lucide@1.86.0',
     'https://api.fontshare.com/v2/css?f[]=satoshi@1,2,3,4,5,6,7,8,9&display=swap'
 ];
@@ -159,7 +161,7 @@ self.addEventListener('fetch', (event) => {
                 }
                 return networkResponse;
             } catch (err) {
-                const cachedResponse = await caches.match(event.request);
+                const cachedResponse = await caches.match(event.request, { ignoreSearch: true });
                 if (cachedResponse) {
                     return cachedResponse;
                 }

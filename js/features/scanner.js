@@ -216,6 +216,11 @@ export function initScanner(deps) {
     });
 
     function scanFile(file) {
+        if (typeof jsQR === 'undefined') {
+            showScanError('Offline', 'QR scanner library is unavailable offline. Reconnect once to load it.');
+            showToast('Scanner unavailable offline', 'warn');
+            return;
+        }
         const reader = new FileReader();
         reader.onload = (e) => {
             const img = new Image();

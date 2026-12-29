@@ -44,9 +44,8 @@
     <meta name="twitter:image:alt" content="QRtist QR code generator preview">
 
     <!-- Performance: warm up CDNs -->
-    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
     <link rel="preconnect" href="https://unpkg.com" crossorigin>
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
 
     <!-- Structured data -->
     <script type="application/ld+json">
@@ -76,16 +75,14 @@
     </script>
 
     <link rel="icon" type="image/svg+xml" href="logo.svg">
-    <link rel="apple-touch-icon"
-        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><defs><linearGradient id='grad' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' style='stop-color:%233b82f6;stop-opacity:1' /><stop offset='100%' style='stop-color:%2310b981;stop-opacity:1' /></linearGradient></defs><rect fill='url(%23grad)' width='180' height='180' rx='30'/><g transform='translate(45,45)'><rect fill='%23fff' x='0' y='0' width='15' height='15' rx='2'/><rect fill='%23fff' x='30' y='0' width='15' height='15' rx='2'/><rect fill='%23fff' x='60' y='0' width='15' height='15' rx='2'/><rect fill='%23fff' x='0' y='30' width='15' height='15' rx='2'/><rect fill='%23fff' x='60' y='30' width='15' height='15' rx='2'/><rect fill='%23fff' x='0' y='60' width='15' height='15' rx='2'/><rect fill='%23fff' x='30' y='60' width='15' height='15' rx='2'/><rect fill='%23fff' x='60' y='60' width='15' height='15' rx='2'/></g></svg>">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
     <title>QRtist — Free Custom QR Code Generator (PNG &amp; SVG, No Signup)</title>
-    <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
-    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://api.fontshare.com/v2/css?f[]=satoshi@1,2,3,4,5,6,7,8,9&display=swap" rel="stylesheet">
     <script>
         document.documentElement.classList.add('dark');
     </script>
-    <link rel="stylesheet" href="./styles.css?v=26">
+    <link rel="stylesheet" href="./tailwind.min.css?v=27">
+    <link rel="stylesheet" href="./styles.css?v=27">
 </head>
 
 <body class="bg-gray-900">
@@ -803,7 +800,7 @@
         <script type="module" src="./js/main.js"></script>
         <script src="https://unpkg.com/lucide@1.86.0" integrity="sha384-slUpiX/wD0xiwBx3fzdk41qoxkTy/z0WQjvASv8Sg2DgYXXS3U35sKv1mRND3zfp" crossorigin="anonymous"></script>
         <script>lucide.createIcons();</script>
-        <script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js" defer></script>
-        <script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js" defer></script>
+        <script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js" integrity="sha384-b5Ya4Bq3qCyz39m2ISh+4DxjAIljdeFwK/BsXLuj9gugaNwAcj/ia15fxNZL9Nlx" crossorigin="anonymous" defer></script>
+        <script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous" defer></script>
     </body>
 </html>
